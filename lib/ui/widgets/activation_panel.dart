@@ -4,6 +4,7 @@ import 'panel.dart';
 
 class RequiemActivationPanel extends StatelessWidget {
   final TextEditingController kmsHostController;
+  final TextEditingController apiKeyController;
   final bool windowsKms;
   final bool officeKms;
   final bool renewalTask;
@@ -15,6 +16,7 @@ class RequiemActivationPanel extends StatelessWidget {
   const RequiemActivationPanel({
     super.key,
     required this.kmsHostController,
+    required this.apiKeyController,
     required this.windowsKms,
     required this.officeKms,
     required this.renewalTask,
@@ -39,9 +41,7 @@ class RequiemActivationPanel extends StatelessWidget {
           onPressed: onRun,
           icon: const Icon(Icons.key_rounded, size: 16),
           label: Text(t.activate),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 42),
-          ),
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 42)),
         ),
       ),
       child: Column(
@@ -53,17 +53,24 @@ class RequiemActivationPanel extends StatelessWidget {
                   controller: kmsHostController,
                   decoration: InputDecoration(
                     labelText: t.kmsServer,
+                    hintText: 'kms.empresa.com:1688',
                     prefixIcon: const Icon(Icons.dns_rounded, size: 18),
                   ),
                 ),
               ),
               const SizedBox(width: 14),
-              RequiemSwitchTile(
-                title: t.kmsTask160Days,
-                subtitle: t.automaticRenewal,
-                value: renewalTask,
-                color: scheme.secondary,
-                onChanged: onRenewalChanged,
+              Expanded(
+                child: TextField(
+                  controller: apiKeyController,
+                  obscureText: true,
+                  enableSuggestions: false,
+                  autocorrect: false,
+                  decoration: const InputDecoration(
+                    labelText: 'Clave API de Requiem',
+                    prefixIcon: Icon(Icons.vpn_key_rounded, size: 18),
+                  ),
+                  onSubmitted: (_) => onRun?.call(),
+                ),
               ),
             ],
           ),
@@ -72,11 +79,33 @@ class RequiemActivationPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: RequiemSwitchTile(title: t.automaticWindows, subtitle: t.automaticWindowsDescription, value: windowsKms, color: scheme.primary, onChanged: onWindowsKmsChanged),
+                child: RequiemSwitchTile(
+                  title: t.automaticWindows,
+                  subtitle: t.automaticWindowsDescription,
+                  value: windowsKms,
+                  color: scheme.primary,
+                  onChanged: onWindowsKmsChanged,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
-                child: RequiemSwitchTile(title: t.automaticOffice, subtitle: t.automaticOfficeDescription, value: officeKms, color: scheme.primary, onChanged: onOfficeKmsChanged),
+                child: RequiemSwitchTile(
+                  title: t.automaticOffice,
+                  subtitle: t.automaticOfficeDescription,
+                  value: officeKms,
+                  color: scheme.primary,
+                  onChanged: onOfficeKmsChanged,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: RequiemSwitchTile(
+                  title: t.kmsTask160Days,
+                  subtitle: t.automaticRenewal,
+                  value: renewalTask,
+                  color: scheme.secondary,
+                  onChanged: onRenewalChanged,
+                ),
               ),
             ],
           ),

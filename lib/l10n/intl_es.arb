@@ -732,35 +732,35 @@
   "@kms_product_office_professional_plus_2013": {
     "description": "kms_product_office_professional_plus_2013"
   },
-  "kms_product_office_standard_2013": "Estándar de oficina 2013",
+  "kms_product_office_standard_2013": "Office Standard 2013",
   "@kms_product_office_standard_2013": {
     "description": "kms_product_office_standard_2013"
   },
-  "office_pkg_name_2024": "Oficina LTSC Pro Plus 2024",
+  "office_pkg_name_2024": "Office LTSC Pro Plus 2024",
   "@office_pkg_name_2024": {
     "description": "office_pkg_name_2024"
   },
-  "office_pkg_desc_2024": "Haga clic y ejecute el volumen con canal PerpetualVL2024",
+  "office_pkg_desc_2024": "Instalación Click-to-Run por volumen mediante el canal PerpetualVL2024",
   "@office_pkg_desc_2024": {
     "description": "office_pkg_desc_2024"
   },
-  "office_pkg_name_2021": "Oficina LTSC Pro Plus 2021",
+  "office_pkg_name_2021": "Office LTSC Pro Plus 2021",
   "@office_pkg_name_2021": {
     "description": "office_pkg_name_2021"
   },
-  "office_pkg_desc_2021": "Haga clic y ejecute el volumen con canal PerpetualVL2021",
+  "office_pkg_desc_2021": "Instalación Click-to-Run por volumen mediante el canal PerpetualVL2021",
   "@office_pkg_desc_2021": {
     "description": "office_pkg_desc_2021"
   },
-  "office_pkg_name_2019": "Oficina Pro Plus 2019",
+  "office_pkg_name_2019": "Office Pro Plus 2019",
   "@office_pkg_name_2019": {
     "description": "office_pkg_name_2019"
   },
-  "office_pkg_desc_2019": "Haga clic y ejecute el volumen con canal PerpetualVL2019",
+  "office_pkg_desc_2019": "Instalación Click-to-Run por volumen mediante el canal PerpetualVL2019",
   "@office_pkg_desc_2019": {
     "description": "office_pkg_desc_2019"
   },
-  "pkg_cat_editor": "Redactor",
+  "pkg_cat_editor": "Editor de código",
   "@pkg_cat_editor": {
     "description": "pkg_cat_editor"
   },
@@ -768,31 +768,31 @@
   "@pkg_cat_control_de_versiones": {
     "description": "pkg_cat_control_de_versiones"
   },
-  "pkg_cat_javascript": "javascript",
+  "pkg_cat_javascript": "Runtime de JavaScript",
   "@pkg_cat_javascript": {
     "description": "pkg_cat_javascript"
   },
-  "pkg_cat_python_3": "Pitón 3",
+  "pkg_cat_python_3": "Python 3",
   "@pkg_cat_python_3": {
     "description": "pkg_cat_python_3"
   },
-  "pkg_cat_runtime_php": "PHP en tiempo de ejecución",
+  "pkg_cat_runtime_php": "Runtime de PHP",
   "@pkg_cat_runtime_php": {
     "description": "pkg_cat_runtime_php"
   },
-  "pkg_cat_servidor_db": "Servidor DB",
+  "pkg_cat_servidor_db": "Servidor de base de datos",
   "@pkg_cat_servidor_db": {
     "description": "pkg_cat_servidor_db"
   },
-  "pkg_cat_golang": "golang",
+  "pkg_cat_golang": "Lenguaje Go",
   "@pkg_cat_golang": {
     "description": "pkg_cat_golang"
   },
-  "pkg_cat_rustup": "Oxidado",
+  "pkg_cat_rustup": "Toolchain Rustup",
   "@pkg_cat_rustup": {
     "description": "pkg_cat_rustup"
   },
-  "pkg_cat_temurin_21": "Temurín 21",
+  "pkg_cat_temurin_21": "Eclipse Temurin 21",
   "@pkg_cat_temurin_21": {
     "description": "pkg_cat_temurin_21"
   },
@@ -804,11 +804,11 @@
   "@kms_product_windows_terminal": {
     "description": "kms_product_windows_terminal"
   },
-  "pkg_cat_terminal_moderno": "terminal moderna",
+  "pkg_cat_terminal_moderno": "Terminal moderna",
   "@pkg_cat_terminal_moderno": {
     "description": "pkg_cat_terminal_moderno"
   },
-  "pkg_cat_subsistema_linux": "subsistema linux",
+  "pkg_cat_subsistema_linux": "Subsistema de Linux",
   "@pkg_cat_subsistema_linux": {
     "description": "pkg_cat_subsistema_linux"
   },
@@ -824,7 +824,7 @@
   "@pkg_cat_navegador": {
     "description": "pkg_cat_navegador"
   },
-  "pkg_cat_ide_android": "IDEAndroid",
+  "pkg_cat_ide_android": "IDE para Android",
   "@pkg_cat_ide_android": {
     "description": "pkg_cat_ide_android"
   },
@@ -840,19 +840,19 @@
   "@pkg_cat_sdk__net": {
     "description": "pkg_cat_sdk__net"
   },
-  "pkg_cat_runtime_escritorio": "Escritorio en tiempo de ejecución",
+  "pkg_cat_runtime_escritorio": "Runtime de escritorio",
   "@pkg_cat_runtime_escritorio": {
     "description": "pkg_cat_runtime_escritorio"
   },
-  "pkg_cat_apache_php_mysql": "Apache PHP MySQL",
+  "pkg_cat_apache_php_mysql": "Apache, PHP y MySQL",
   "@pkg_cat_apache_php_mysql": {
     "description": "pkg_cat_apache_php_mysql"
   },
-  "pkg_cat_cliente_db": "Base de datos del cliente",
+  "pkg_cat_cliente_db": "Cliente de bases de datos",
   "@pkg_cat_cliente_db": {
     "description": "pkg_cat_cliente_db"
   },
-  "pkg_cat_cliente_api": "API de cliente",
+  "pkg_cat_cliente_api": "Cliente de API",
   "@pkg_cat_cliente_api": {
     "description": "pkg_cat_cliente_api"
   },
@@ -872,7 +872,7 @@
   "@pkg_cat_gpu_compute": {
     "description": "pkg_cat_gpu_compute"
   },
-  "pkg_cat_compresor": "compresor",
+  "pkg_cat_compresor": "Compresor de archivos",
   "@pkg_cat_compresor": {
     "description": "pkg_cat_compresor"
   },
@@ -880,11 +880,11 @@
   "@pkg_cat_instaladores": {
     "description": "pkg_cat_instaladores"
   },
-  "pkg_cat_limpieza": "limpieza",
+  "pkg_cat_limpieza": "Limpieza del sistema",
   "@pkg_cat_limpieza": {
     "description": "pkg_cat_limpieza"
   },
-  "pkg_cat_diagramas": "diagramas",
+  "pkg_cat_diagramas": "Diagramas",
   "@pkg_cat_diagramas": {
     "description": "pkg_cat_diagramas"
   },
@@ -892,7 +892,7 @@
   "@pkg_cat_ide_ai": {
     "description": "pkg_cat_ide_ai"
   },
-  "pkg_cat_comunicacion": "comunicación",
+  "pkg_cat_comunicacion": "Comunicación",
   "@pkg_cat_comunicacion": {
     "description": "pkg_cat_comunicacion"
   },
@@ -904,7 +904,7 @@
   "@pkg_cat_bi_desktop": {
     "description": "pkg_cat_bi_desktop"
   },
-  "pkg_cat_runtime_juegos": "juegos en tiempo de ejecución",
+  "pkg_cat_runtime_juegos": "Runtime para juegos",
   "@pkg_cat_runtime_juegos": {
     "description": "pkg_cat_runtime_juegos"
   },
@@ -1253,7 +1253,7 @@
   "@tools_button_activate_kms": {
     "description": "tools_button_activate_kms"
   },
-  "tools_section_office_title": "Instalador de oficina",
+  "tools_section_office_title": "Instalador de Microsoft Office",
   "@tools_section_office_title": {
     "description": "tools_section_office_title"
   },
@@ -1261,15 +1261,15 @@
   "@tools_section_office_desc": {
     "description": "tools_section_office_desc"
   },
-  "tools_button_install_office": "OFICINA INSTALARIA",
+  "tools_button_install_office": "INSTALAR OFFICE",
   "@tools_button_install_office": {
     "description": "tools_button_install_office"
   },
-  "tools_section_packages_title": "Pila de aplicaciones",
+  "tools_section_packages_title": "Programas y herramientas",
   "@tools_section_packages_title": {
     "description": "tools_section_packages_title"
   },
-  "tools_section_packages_desc": "Instale y actualice herramientas de desarrollo esenciales para Windows mediante Winget.",
+  "tools_section_packages_desc": "Instala editores, IDE y utilidades de desarrollo mediante Winget con verificación posterior.",
   "@tools_section_packages_desc": {
     "description": "tools_section_packages_desc"
   },
@@ -1286,7 +1286,7 @@
   "@tools_button_install_all_packages": {
     "description": "tools_button_install_all_packages"
   },
-  "tools_section_iso_title": "ISO y despliegue por rojo",
+  "tools_section_iso_title": "ISO y despliegue por red",
   "@tools_section_iso_title": {
     "description": "tools_section_iso_title"
   },
@@ -1294,7 +1294,7 @@
   "@tools_section_iso_desc": {
     "description": "tools_section_iso_desc"
   },
-  "tools_badge_iso_compatibility": "Conservadores BIOS + UEFI",
+  "tools_badge_iso_compatibility": "Compatible con BIOS y UEFI",
   "@tools_badge_iso_compatibility": {
     "description": "tools_badge_iso_compatibility"
   },
@@ -1306,11 +1306,11 @@
   "@tools_sidebar_tab_kms": {
     "description": "tools_sidebar_tab_kms"
   },
-  "tools_sidebar_tab_office": "Instalación Oficina",
+  "tools_sidebar_tab_office": "Microsoft Office",
   "@tools_sidebar_tab_office": {
     "description": "tools_sidebar_tab_office"
   },
-  "tools_sidebar_tab_packages": "Programas de pila",
+  "tools_sidebar_tab_packages": "Programas",
   "@tools_sidebar_tab_packages": {
     "description": "tools_sidebar_tab_packages"
   },
@@ -1318,7 +1318,7 @@
   "@tools_sidebar_tab_iso": {
     "description": "tools_sidebar_tab_iso"
   },
-  "tools_sidebar_mode_badge": "Modo de herramientas locales",
+  "tools_sidebar_mode_badge": "Herramientas locales",
   "@tools_sidebar_mode_badge": {
     "description": "tools_sidebar_mode_badge"
   },

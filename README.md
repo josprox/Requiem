@@ -1,7 +1,7 @@
 ﻿# Requiem Installer
 
 > [!NOTE]
-> **Requiem Installer** es una solución avanzada de despliegue e instalación de Windows multi-plataforma desarrollada con **Flutter Desktop**. El proyecto cuenta con dos modos principales de operación: el **Modo ISO** (una distribución autónoma de Linux Live basada en Debian Bookworm optimizada exclusivamente para instalar imágenes Windows `.wim`/`.swm` sin depender de WinPE) y el **Modo Tools** (una herramienta utilitaria de post-instalación para la activación KMS, personalización OEM e instalación masiva de programas en Windows).
+> **Requiem Installer** combina una herramienta de escritorio para Windows, Linux y macOS con funciones especializadas de despliegue de Windows. **Programas** y **Lenguajes** son multiplataforma; la activación KMS, Microsoft Office y las herramientas ISO/Puente del Modo Tools permanecen exclusivamente en Windows. La ISO Live conserva su instalador dedicado sobre Debian Bookworm para desplegar imágenes Windows `.wim`/`.swm` sin depender de WinPE.
 
 ---
 
@@ -24,10 +24,17 @@ Un entorno autónomo de alto rendimiento basado en **Debian Bookworm Live** que 
 ### 2. Modo Tools (Post-Instalación & Desktop Tools) 🛠️
 Una consola utilitaria diseñada para ser ejecutada sobre sistemas Windows ya instalados:
 * **Instalación Masiva de Software**: Integración con `winget` y scripts desatendidos para instalar navegadores, entornos de desarrollo y utilidades.
-* **Activación de Licencias**: Automatización de servicios KMS para la activación oficial de Windows y Microsoft Office.
+* **Catálogo de Programas verificado**: Los editores, IDE y utilidades se agrupan por categoría. La detección usa el identificador exacto de Winget o nombres exactos del registro, y cada instalación se comprueba de nuevo al finalizar para evitar falsos positivos.
+* **Centro de Lenguajes**: Entorno local modular similar a XAMPP, pero sin un paquete monolítico. Consulta catálogos oficiales para PHP, Python, Java, Node.js, .NET, Go, Rust, Ruby, Deno, Bun, Zig, C/C++ con LLVM, PowerShell y bases de datos, sin listas de versiones compiladas en la app. Permite conservar instalaciones paralelas, elegir la principal y administrar un catálogo de herramientas por ecosistema (Composer, Poetry, Maven, Gradle, pnpm, Cargo, Rails, CMake, Pester y más) con carga bajo demanda.
+  Los runtimes administrados se almacenan por usuario en una raíz de Requiem y se separan por versión, sistema y arquitectura. PHP para Windows se descarga directamente del catálogo oficial, se valida mediante SHA-256 y ya no queda alojado en la carpeta interna de Winget.
+* **Matriz de plataformas**: Programas y Lenguajes funcionan mediante proveedores específicos para Windows, Linux y macOS. La activación KMS, Microsoft Office y las herramientas de clonado ISO/Puente del escritorio son exclusivamente Windows y no se muestran en los demás sistemas. El arranque Linux Live de la ISO se detecta aparte y conserva el instalador autónomo.
+* **Fuentes modernas**: Incluye IDE como IntelliJ IDEA, PyCharm, WebStorm y OpenIDEA. Cuando una herramienta todavía no está publicada en Winget, Requiem abre únicamente su fuente oficial en lugar de simular una instalación.
+* **Activación de Licencias**: Automatización de servicios KMS para Windows y Microsoft Office con claves API corporativas revocables. Requiem usa un reto HMAC de un solo uso: no transmite ni guarda la clave y el servidor habilita temporalmente sólo la IP autorizada.
 * **Branding e Integración OEM**: Inyección de marca personalizada del fabricante, modelo, soporte técnico y logotipos corporativos en el registro del sistema.
 * **Medios personalizados**: Descarga la ISO Live simple o genera una ISO autónoma con `/requiem/payload/install.wim`; el Live detecta el payload y salta directamente a la selección de disco.
 * **Puente IPv4**: Prepara el WIM en Windows y lo transmite por una red privada al instalador Live, que lo aplica directamente a NTFS sin almacenarlo primero en el cliente.
+
+La integración con Spring, las claves API y los puertos se detallan en [`docs/servidor_corporativo.md`](docs/servidor_corporativo.md). El origen dinámico de versiones, las instalaciones paralelas y la selección de `PATH` se documentan en [`docs/lenguajes_y_servicios.md`](docs/lenguajes_y_servicios.md).
 
 ---
 

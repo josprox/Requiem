@@ -257,6 +257,7 @@ class ProcessService {
     String executable,
     List<String> arguments, {
     String? workingDirectory,
+    Map<String, String>? environment,
     Duration timeout = const Duration(minutes: 30),
   }) async {
     try {
@@ -265,6 +266,8 @@ class ProcessService {
             executable,
             arguments,
             workingDirectory: workingDirectory,
+            environment: environment,
+            includeParentEnvironment: true,
             runInShell: false,
             stdoutEncoding: const SystemEncoding(),
             stderrEncoding: const SystemEncoding(),

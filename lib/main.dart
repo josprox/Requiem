@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:window_manager/window_manager.dart';
@@ -10,15 +11,24 @@ import 'ui/screens/post_install_screen.dart';
 import 'ui/widgets/update_gate.dart';
 import 'services/main_controller.dart';
 
+bool isRequiemLiveEnvironment({
+  bool? linux,
+  bool Function(String path)? directoryExists,
+}) {
+  if (!(linux ?? Platform.isLinux)) return false;
+  final exists = directoryExists ?? (path) => Directory(path).existsSync();
+  return exists('/run/live/medium') || exists('/run/live');
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final liveEnvironment = isRequiemLiveEnvironment();
 
   try {
     // Initialize window manager
     await windowManager.ensureInitialized();
 
-    final bool isLinux = Platform.isLinux;
-    final String appTitle = isLinux ? 'Requiem Installer' : 'Requiem Tools';
+    final appTitle = liveEnvironment ? 'Requiem Installer' : 'Requiem Tools';
 
     WindowOptions windowOptions = WindowOptions(
       size: const Size(1280, 720),
@@ -40,26 +50,22 @@ void main() async {
   runApp(
     ChangeNotifierProvider(
       create: (_) => MainController(),
-      child: RequiemApp(startInDesktopToolsMode: !Platform.isLinux),
+      child: RequiemApp(startInDesktopToolsMode: !liveEnvironment),
     ),
   );
 }
 
 class RequiemApp extends StatelessWidget {
   final bool startInDesktopToolsMode;
-  const RequiemApp({
-    super.key,
-    this.startInDesktopToolsMode = false,
-  });
+  const RequiemApp({super.key, this.startInDesktopToolsMode = false});
 
   @override
   Widget build(BuildContext context) {
-    final bool isLinux = Platform.isLinux;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      onGenerateTitle: (context) => isLinux
-          ? S.of(context).appTitleInstaller
-          : S.of(context).appTitleTools,
+      onGenerateTitle: (context) => startInDesktopToolsMode
+          ? S.of(context).appTitleTools
+          : S.of(context).appTitleInstaller,
       localizationsDelegates: const [
         S.delegate,
         GlobalMaterialLocalizations.delegate,

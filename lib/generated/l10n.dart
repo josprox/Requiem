@@ -1640,80 +1640,80 @@ class S {
     );
   }
 
-  /// `Estándar de oficina 2013`
+  /// `Office Standard 2013`
   String get kms_product_office_standard_2013 {
     return Intl.message(
-      'Estándar de oficina 2013',
+      'Office Standard 2013',
       name: 'kms_product_office_standard_2013',
       desc: 'kms_product_office_standard_2013',
       args: [],
     );
   }
 
-  /// `Oficina LTSC Pro Plus 2024`
+  /// `Office LTSC Pro Plus 2024`
   String get office_pkg_name_2024 {
     return Intl.message(
-      'Oficina LTSC Pro Plus 2024',
+      'Office LTSC Pro Plus 2024',
       name: 'office_pkg_name_2024',
       desc: 'office_pkg_name_2024',
       args: [],
     );
   }
 
-  /// `Haga clic y ejecute el volumen con canal PerpetualVL2024`
+  /// `Instalación Click-to-Run por volumen mediante el canal PerpetualVL2024`
   String get office_pkg_desc_2024 {
     return Intl.message(
-      'Haga clic y ejecute el volumen con canal PerpetualVL2024',
+      'Instalación Click-to-Run por volumen mediante el canal PerpetualVL2024',
       name: 'office_pkg_desc_2024',
       desc: 'office_pkg_desc_2024',
       args: [],
     );
   }
 
-  /// `Oficina LTSC Pro Plus 2021`
+  /// `Office LTSC Pro Plus 2021`
   String get office_pkg_name_2021 {
     return Intl.message(
-      'Oficina LTSC Pro Plus 2021',
+      'Office LTSC Pro Plus 2021',
       name: 'office_pkg_name_2021',
       desc: 'office_pkg_name_2021',
       args: [],
     );
   }
 
-  /// `Haga clic y ejecute el volumen con canal PerpetualVL2021`
+  /// `Instalación Click-to-Run por volumen mediante el canal PerpetualVL2021`
   String get office_pkg_desc_2021 {
     return Intl.message(
-      'Haga clic y ejecute el volumen con canal PerpetualVL2021',
+      'Instalación Click-to-Run por volumen mediante el canal PerpetualVL2021',
       name: 'office_pkg_desc_2021',
       desc: 'office_pkg_desc_2021',
       args: [],
     );
   }
 
-  /// `Oficina Pro Plus 2019`
+  /// `Office Pro Plus 2019`
   String get office_pkg_name_2019 {
     return Intl.message(
-      'Oficina Pro Plus 2019',
+      'Office Pro Plus 2019',
       name: 'office_pkg_name_2019',
       desc: 'office_pkg_name_2019',
       args: [],
     );
   }
 
-  /// `Haga clic y ejecute el volumen con canal PerpetualVL2019`
+  /// `Instalación Click-to-Run por volumen mediante el canal PerpetualVL2019`
   String get office_pkg_desc_2019 {
     return Intl.message(
-      'Haga clic y ejecute el volumen con canal PerpetualVL2019',
+      'Instalación Click-to-Run por volumen mediante el canal PerpetualVL2019',
       name: 'office_pkg_desc_2019',
       desc: 'office_pkg_desc_2019',
       args: [],
     );
   }
 
-  /// `Redactor`
+  /// `Editor de código`
   String get pkg_cat_editor {
     return Intl.message(
-      'Redactor',
+      'Editor de código',
       name: 'pkg_cat_editor',
       desc: 'pkg_cat_editor',
       args: [],
@@ -1730,70 +1730,70 @@ class S {
     );
   }
 
-  /// `javascript`
+  /// `Runtime de JavaScript`
   String get pkg_cat_javascript {
     return Intl.message(
-      'javascript',
+      'Runtime de JavaScript',
       name: 'pkg_cat_javascript',
       desc: 'pkg_cat_javascript',
       args: [],
     );
   }
 
-  /// `Pitón 3`
+  /// `Python 3`
   String get pkg_cat_python_3 {
     return Intl.message(
-      'Pitón 3',
+      'Python 3',
       name: 'pkg_cat_python_3',
       desc: 'pkg_cat_python_3',
       args: [],
     );
   }
 
-  /// `PHP en tiempo de ejecución`
+  /// `Runtime de PHP`
   String get pkg_cat_runtime_php {
     return Intl.message(
-      'PHP en tiempo de ejecución',
+      'Runtime de PHP',
       name: 'pkg_cat_runtime_php',
       desc: 'pkg_cat_runtime_php',
       args: [],
     );
   }
 
-  /// `Servidor DB`
+  /// `Servidor de base de datos`
   String get pkg_cat_servidor_db {
     return Intl.message(
-      'Servidor DB',
+      'Servidor de base de datos',
       name: 'pkg_cat_servidor_db',
       desc: 'pkg_cat_servidor_db',
       args: [],
     );
   }
 
-  /// `golang`
+  /// `Lenguaje Go`
   String get pkg_cat_golang {
     return Intl.message(
-      'golang',
+      'Lenguaje Go',
       name: 'pkg_cat_golang',
       desc: 'pkg_cat_golang',
       args: [],
     );
   }
 
-  /// `Oxidado`
+  /// `Toolchain Rustup`
   String get pkg_cat_rustup {
     return Intl.message(
-      'Oxidado',
+      'Toolchain Rustup',
       name: 'pkg_cat_rustup',
       desc: 'pkg_cat_rustup',
       args: [],
     );
   }
 
-  /// `Temurín 21`
+  /// `Eclipse Temurin 21`
   String get pkg_cat_temurin_21 {
     return Intl.message(
-      'Temurín 21',
+      'Eclipse Temurin 21',
       name: 'pkg_cat_temurin_21',
       desc: 'pkg_cat_temurin_21',
       args: [],
@@ -1820,20 +1820,20 @@ class S {
     );
   }
 
-  /// `terminal moderna`
+  /// `Terminal moderna`
   String get pkg_cat_terminal_moderno {
     return Intl.message(
-      'terminal moderna',
+      'Terminal moderna',
       name: 'pkg_cat_terminal_moderno',
       desc: 'pkg_cat_terminal_moderno',
       args: [],
     );
   }
 
-  /// `subsistema linux`
+  /// `Subsistema de Linux`
   String get pkg_cat_subsistema_linux {
     return Intl.message(
-      'subsistema linux',
+      'Subsistema de Linux',
       name: 'pkg_cat_subsistema_linux',
       desc: 'pkg_cat_subsistema_linux',
       args: [],
@@ -1870,10 +1870,10 @@ class S {
     );
   }
 
-  /// `IDEAndroid`
+  /// `IDE para Android`
   String get pkg_cat_ide_android {
     return Intl.message(
-      'IDEAndroid',
+      'IDE para Android',
       name: 'pkg_cat_ide_android',
       desc: 'pkg_cat_ide_android',
       args: [],
@@ -1910,40 +1910,40 @@ class S {
     );
   }
 
-  /// `Escritorio en tiempo de ejecución`
+  /// `Runtime de escritorio`
   String get pkg_cat_runtime_escritorio {
     return Intl.message(
-      'Escritorio en tiempo de ejecución',
+      'Runtime de escritorio',
       name: 'pkg_cat_runtime_escritorio',
       desc: 'pkg_cat_runtime_escritorio',
       args: [],
     );
   }
 
-  /// `Apache PHP MySQL`
+  /// `Apache, PHP y MySQL`
   String get pkg_cat_apache_php_mysql {
     return Intl.message(
-      'Apache PHP MySQL',
+      'Apache, PHP y MySQL',
       name: 'pkg_cat_apache_php_mysql',
       desc: 'pkg_cat_apache_php_mysql',
       args: [],
     );
   }
 
-  /// `Base de datos del cliente`
+  /// `Cliente de bases de datos`
   String get pkg_cat_cliente_db {
     return Intl.message(
-      'Base de datos del cliente',
+      'Cliente de bases de datos',
       name: 'pkg_cat_cliente_db',
       desc: 'pkg_cat_cliente_db',
       args: [],
     );
   }
 
-  /// `API de cliente`
+  /// `Cliente de API`
   String get pkg_cat_cliente_api {
     return Intl.message(
-      'API de cliente',
+      'Cliente de API',
       name: 'pkg_cat_cliente_api',
       desc: 'pkg_cat_cliente_api',
       args: [],
@@ -1990,10 +1990,10 @@ class S {
     );
   }
 
-  /// `compresor`
+  /// `Compresor de archivos`
   String get pkg_cat_compresor {
     return Intl.message(
-      'compresor',
+      'Compresor de archivos',
       name: 'pkg_cat_compresor',
       desc: 'pkg_cat_compresor',
       args: [],
@@ -2010,20 +2010,20 @@ class S {
     );
   }
 
-  /// `limpieza`
+  /// `Limpieza del sistema`
   String get pkg_cat_limpieza {
     return Intl.message(
-      'limpieza',
+      'Limpieza del sistema',
       name: 'pkg_cat_limpieza',
       desc: 'pkg_cat_limpieza',
       args: [],
     );
   }
 
-  /// `diagramas`
+  /// `Diagramas`
   String get pkg_cat_diagramas {
     return Intl.message(
-      'diagramas',
+      'Diagramas',
       name: 'pkg_cat_diagramas',
       desc: 'pkg_cat_diagramas',
       args: [],
@@ -2040,10 +2040,10 @@ class S {
     );
   }
 
-  /// `comunicación`
+  /// `Comunicación`
   String get pkg_cat_comunicacion {
     return Intl.message(
-      'comunicación',
+      'Comunicación',
       name: 'pkg_cat_comunicacion',
       desc: 'pkg_cat_comunicacion',
       args: [],
@@ -2070,10 +2070,10 @@ class S {
     );
   }
 
-  /// `juegos en tiempo de ejecución`
+  /// `Runtime para juegos`
   String get pkg_cat_runtime_juegos {
     return Intl.message(
-      'juegos en tiempo de ejecución',
+      'Runtime para juegos',
       name: 'pkg_cat_runtime_juegos',
       desc: 'pkg_cat_runtime_juegos',
       args: [],
@@ -2770,10 +2770,10 @@ class S {
     );
   }
 
-  /// `Instalador de oficina`
+  /// `Instalador de Microsoft Office`
   String get tools_section_office_title {
     return Intl.message(
-      'Instalador de oficina',
+      'Instalador de Microsoft Office',
       name: 'tools_section_office_title',
       desc: 'tools_section_office_title',
       args: [],
@@ -2790,30 +2790,30 @@ class S {
     );
   }
 
-  /// `OFICINA INSTALARIA`
+  /// `INSTALAR OFFICE`
   String get tools_button_install_office {
     return Intl.message(
-      'OFICINA INSTALARIA',
+      'INSTALAR OFFICE',
       name: 'tools_button_install_office',
       desc: 'tools_button_install_office',
       args: [],
     );
   }
 
-  /// `Pila de aplicaciones`
+  /// `Programas y herramientas`
   String get tools_section_packages_title {
     return Intl.message(
-      'Pila de aplicaciones',
+      'Programas y herramientas',
       name: 'tools_section_packages_title',
       desc: 'tools_section_packages_title',
       args: [],
     );
   }
 
-  /// `Instale y actualice herramientas de desarrollo esenciales para Windows mediante Winget.`
+  /// `Instala editores, IDE y utilidades de desarrollo mediante Winget con verificación posterior.`
   String get tools_section_packages_desc {
     return Intl.message(
-      'Instale y actualice herramientas de desarrollo esenciales para Windows mediante Winget.',
+      'Instala editores, IDE y utilidades de desarrollo mediante Winget con verificación posterior.',
       name: 'tools_section_packages_desc',
       desc: 'tools_section_packages_desc',
       args: [],
@@ -2840,10 +2840,10 @@ class S {
     );
   }
 
-  /// `ISO y despliegue por rojo`
+  /// `ISO y despliegue por red`
   String get tools_section_iso_title {
     return Intl.message(
-      'ISO y despliegue por rojo',
+      'ISO y despliegue por red',
       name: 'tools_section_iso_title',
       desc: 'tools_section_iso_title',
       args: [],
@@ -2860,10 +2860,10 @@ class S {
     );
   }
 
-  /// `Conservadores BIOS + UEFI`
+  /// `Compatible con BIOS y UEFI`
   String get tools_badge_iso_compatibility {
     return Intl.message(
-      'Conservadores BIOS + UEFI',
+      'Compatible con BIOS y UEFI',
       name: 'tools_badge_iso_compatibility',
       desc: 'tools_badge_iso_compatibility',
       args: [],
@@ -2890,20 +2890,20 @@ class S {
     );
   }
 
-  /// `Instalación Oficina`
+  /// `Microsoft Office`
   String get tools_sidebar_tab_office {
     return Intl.message(
-      'Instalación Oficina',
+      'Microsoft Office',
       name: 'tools_sidebar_tab_office',
       desc: 'tools_sidebar_tab_office',
       args: [],
     );
   }
 
-  /// `Programas de pila`
+  /// `Programas`
   String get tools_sidebar_tab_packages {
     return Intl.message(
-      'Programas de pila',
+      'Programas',
       name: 'tools_sidebar_tab_packages',
       desc: 'tools_sidebar_tab_packages',
       args: [],
@@ -2920,10 +2920,10 @@ class S {
     );
   }
 
-  /// `Modo de herramientas locales`
+  /// `Herramientas locales`
   String get tools_sidebar_mode_badge {
     return Intl.message(
-      'Modo de herramientas locales',
+      'Herramientas locales',
       name: 'tools_sidebar_mode_badge',
       desc: 'tools_sidebar_mode_badge',
       args: [],

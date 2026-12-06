@@ -9,10 +9,11 @@ Bienvenido a la documentación técnica oficial de **Requiem Installer**.
 | [distribucion.md](./distribucion.md) | Workflow manual, artefactos Windows/ISO y publicación de Releases en borrador |
 | [medios_y_puente_ipv4.md](./medios_y_puente_ipv4.md) | ISO simple, empaquetado de WIM y despliegue directo por puente IPv4 |
 | [arquitectura.md](./arquitectura.md) | Estructura general del proyecto, flujos de despliegue en Linux y arquitectura del pipeline |
+| [servidor_corporativo.md](./servidor_corporativo.md) | Usuarios Spring, claves API, HMAC y puertos de la integración corporativa |
+| [lenguajes_y_servicios.md](./lenguajes_y_servicios.md) | Catálogos oficiales, instalaciones paralelas y selección mediante PATH |
 | [instalacion_windows_desde_linux.md](./instalacion_windows_desde_linux.md) | Especificación técnica del despliegue WIM sin WinPE, BCD y Bootloader |
 | [diagnostico_errores.md](./diagnostico_errores.md) | Diagnóstico de errores conocidos de arranque, firmware e imágenes |
 | [fix_etfsboot.md](./fix_etfsboot.md) | Histórico de correcciones del pipeline |
-| [release_notes_v1.0.3.md](./release_notes_v1.0.3.md) | Release notes oficiales de la v1.0.3 (primera versión funcional) |
 
 ---
 
@@ -25,8 +26,8 @@ Bienvenido a la documentación técnica oficial de **Requiem Installer**.
 * **Caché de Compilación**: Pipeline optimizado en `linux_live_iso/build_iso.sh` con caché de 4 niveles en `.build_cache`.
 
 ### 🛠️ Modo Tools (Desktop Tools)
-* **Entorno**: Windows Desktop (Post-Instalación).
-* **Función**: Instalación desatendida de paquetes de desarrollo y software corporativo mediante `winget`.
-* **Extras**: Activación KMS de Windows/Office y branding OEM.
-* **Distribución**: Descarga de ISO simple, generación de ISO autónoma con WIM y servidor puente IPv4.
+* **Entorno**: Windows, Linux y macOS, respetando la arquitectura disponible del sistema.
+* **Programas**: Catálogo adaptado a cada plataforma mediante Winget (Windows), Flatpak (Linux) y Homebrew (macOS). Las aplicaciones sin paquete validado para el sistema actual no se muestran.
+* **Lenguajes**: Versiones paralelas dentro del almacén privado del usuario de Requiem, con selección explícita de la versión principal mediante `PATH`.
+* **Funciones exclusivas de Windows**: Activación KMS, Microsoft Office, personalización OEM, descarga/generación de ISO de Windows y servidor Puente IPv4. Estas secciones no se muestran en Linux ni macOS.
 * **Actualización automática**: Al iniciar, `UpdateGate` consulta `https://joss.red/api/version/requiem`. Si hay una versión más nueva, bloquea la UI con un overlay hasta que el usuario descargue la actualización.

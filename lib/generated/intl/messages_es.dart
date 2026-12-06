@@ -405,7 +405,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "kms_product_office_professional_plus_2019":
         MessageLookupByLibrary.simpleMessage("Oficina Profesional Plus 2019"),
     "kms_product_office_standard_2013": MessageLookupByLibrary.simpleMessage(
-      "Estándar de oficina 2013",
+      "Office Standard 2013",
     ),
     "kms_product_windows_10_11_education": MessageLookupByLibrary.simpleMessage(
       "Windows 10/11 Educación",
@@ -567,22 +567,22 @@ class MessageLookup extends MessageLookupByLibrary {
       "Herramienta de implementación de Office",
     ),
     "office_pkg_desc_2019": MessageLookupByLibrary.simpleMessage(
-      "Haga clic y ejecute el volumen con canal PerpetualVL2019",
+      "Instalación Click-to-Run por volumen mediante el canal PerpetualVL2019",
     ),
     "office_pkg_desc_2021": MessageLookupByLibrary.simpleMessage(
-      "Haga clic y ejecute el volumen con canal PerpetualVL2021",
+      "Instalación Click-to-Run por volumen mediante el canal PerpetualVL2021",
     ),
     "office_pkg_desc_2024": MessageLookupByLibrary.simpleMessage(
-      "Haga clic y ejecute el volumen con canal PerpetualVL2024",
+      "Instalación Click-to-Run por volumen mediante el canal PerpetualVL2024",
     ),
     "office_pkg_name_2019": MessageLookupByLibrary.simpleMessage(
-      "Oficina Pro Plus 2019",
+      "Office Pro Plus 2019",
     ),
     "office_pkg_name_2021": MessageLookupByLibrary.simpleMessage(
-      "Oficina LTSC Pro Plus 2021",
+      "Office LTSC Pro Plus 2021",
     ),
     "office_pkg_name_2024": MessageLookupByLibrary.simpleMessage(
-      "Oficina LTSC Pro Plus 2024",
+      "Office LTSC Pro Plus 2024",
     ),
     "onlyWindows": MessageLookupByLibrary.simpleMessage(
       "Esta función solo está disponible en Windows.",
@@ -593,76 +593,88 @@ class MessageLookup extends MessageLookupByLibrary {
     "packagesDetected": m24,
     "partitionMode": MessageLookupByLibrary.simpleMessage("Modo de partición"),
     "pkg_cat_apache_php_mysql": MessageLookupByLibrary.simpleMessage(
-      "Apache PHP MySQL",
+      "Apache, PHP y MySQL",
     ),
     "pkg_cat_bi_desktop": MessageLookupByLibrary.simpleMessage(
       "Escritorio de BI",
     ),
     "pkg_cat_cliente_api": MessageLookupByLibrary.simpleMessage(
-      "API de cliente",
+      "Cliente de API",
     ),
     "pkg_cat_cliente_db": MessageLookupByLibrary.simpleMessage(
-      "Base de datos del cliente",
+      "Cliente de bases de datos",
     ),
     "pkg_cat_compiladores_c": MessageLookupByLibrary.simpleMessage(
       "Compiladores C++",
     ),
-    "pkg_cat_compresor": MessageLookupByLibrary.simpleMessage("compresor"),
+    "pkg_cat_compresor": MessageLookupByLibrary.simpleMessage(
+      "Compresor de archivos",
+    ),
     "pkg_cat_comunicacion": MessageLookupByLibrary.simpleMessage(
-      "comunicación",
+      "Comunicación",
     ),
     "pkg_cat_control_de_versiones": MessageLookupByLibrary.simpleMessage(
       "Control de versiones",
     ),
     "pkg_cat_desktop": MessageLookupByLibrary.simpleMessage("Escritorio"),
-    "pkg_cat_diagramas": MessageLookupByLibrary.simpleMessage("diagramas"),
+    "pkg_cat_diagramas": MessageLookupByLibrary.simpleMessage("Diagramas"),
     "pkg_cat_distro_wsl": MessageLookupByLibrary.simpleMessage(
       "Distribución WSL",
     ),
-    "pkg_cat_editor": MessageLookupByLibrary.simpleMessage("Redactor"),
-    "pkg_cat_golang": MessageLookupByLibrary.simpleMessage("golang"),
+    "pkg_cat_editor": MessageLookupByLibrary.simpleMessage("Editor de código"),
+    "pkg_cat_golang": MessageLookupByLibrary.simpleMessage("Lenguaje Go"),
     "pkg_cat_gpu_compute": MessageLookupByLibrary.simpleMessage(
       "Computación GPU",
     ),
     "pkg_cat_grabacion": MessageLookupByLibrary.simpleMessage("Grabación"),
     "pkg_cat_ide_ai": MessageLookupByLibrary.simpleMessage("IDE IA"),
-    "pkg_cat_ide_android": MessageLookupByLibrary.simpleMessage("IDEAndroid"),
+    "pkg_cat_ide_android": MessageLookupByLibrary.simpleMessage(
+      "IDE para Android",
+    ),
     "pkg_cat_ide_completo": MessageLookupByLibrary.simpleMessage(
       "IDE completo",
     ),
     "pkg_cat_instaladores": MessageLookupByLibrary.simpleMessage(
       "Instaladores",
     ),
-    "pkg_cat_javascript": MessageLookupByLibrary.simpleMessage("javascript"),
-    "pkg_cat_limpieza": MessageLookupByLibrary.simpleMessage("limpieza"),
+    "pkg_cat_javascript": MessageLookupByLibrary.simpleMessage(
+      "Runtime de JavaScript",
+    ),
+    "pkg_cat_limpieza": MessageLookupByLibrary.simpleMessage(
+      "Limpieza del sistema",
+    ),
     "pkg_cat_modelos_locales": MessageLookupByLibrary.simpleMessage(
       "Modelos locales",
     ),
     "pkg_cat_navegador": MessageLookupByLibrary.simpleMessage("Navegador"),
-    "pkg_cat_python_3": MessageLookupByLibrary.simpleMessage("Pitón 3"),
+    "pkg_cat_python_3": MessageLookupByLibrary.simpleMessage("Python 3"),
     "pkg_cat_runtime_c": MessageLookupByLibrary.simpleMessage(
       "Tiempo de ejecución C++",
     ),
     "pkg_cat_runtime_escritorio": MessageLookupByLibrary.simpleMessage(
-      "Escritorio en tiempo de ejecución",
+      "Runtime de escritorio",
     ),
     "pkg_cat_runtime_juegos": MessageLookupByLibrary.simpleMessage(
-      "juegos en tiempo de ejecución",
+      "Runtime para juegos",
     ),
     "pkg_cat_runtime_php": MessageLookupByLibrary.simpleMessage(
-      "PHP en tiempo de ejecución",
+      "Runtime de PHP",
     ),
-    "pkg_cat_rustup": MessageLookupByLibrary.simpleMessage("Oxidado"),
+    "pkg_cat_rustup": MessageLookupByLibrary.simpleMessage("Toolchain Rustup"),
     "pkg_cat_sdk__net": MessageLookupByLibrary.simpleMessage("SDK .NET"),
-    "pkg_cat_servidor_db": MessageLookupByLibrary.simpleMessage("Servidor DB"),
+    "pkg_cat_servidor_db": MessageLookupByLibrary.simpleMessage(
+      "Servidor de base de datos",
+    ),
     "pkg_cat_ssh_clasico": MessageLookupByLibrary.simpleMessage("SSH clásico"),
     "pkg_cat_ssh_moderno": MessageLookupByLibrary.simpleMessage("SSH moderno"),
     "pkg_cat_subsistema_linux": MessageLookupByLibrary.simpleMessage(
-      "subsistema linux",
+      "Subsistema de Linux",
     ),
-    "pkg_cat_temurin_21": MessageLookupByLibrary.simpleMessage("Temurín 21"),
+    "pkg_cat_temurin_21": MessageLookupByLibrary.simpleMessage(
+      "Eclipse Temurin 21",
+    ),
     "pkg_cat_terminal_moderno": MessageLookupByLibrary.simpleMessage(
-      "terminal moderna",
+      "Terminal moderna",
     ),
     "prepareBridge": MessageLookupByLibrary.simpleMessage(
       "Preparar e iniciar puente",
@@ -719,7 +731,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemDisk": MessageLookupByLibrary.simpleMessage("sistema"),
     "systemLogs": MessageLookupByLibrary.simpleMessage("Registros del sistema"),
     "tools_badge_iso_compatibility": MessageLookupByLibrary.simpleMessage(
-      "Conservadores BIOS + UEFI",
+      "Compatible con BIOS y UEFI",
     ),
     "tools_badge_kms_pending": MessageLookupByLibrary.simpleMessage(
       "KMS pendiente",
@@ -732,7 +744,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "INSTALAR TODO",
     ),
     "tools_button_install_office": MessageLookupByLibrary.simpleMessage(
-      "OFICINA INSTALARIA",
+      "INSTALAR OFFICE",
     ),
     "tools_header_title": MessageLookupByLibrary.simpleMessage(
       "HERRAMIENTAS DE MIGRACIÓN DE REQUIEM",
@@ -766,23 +778,23 @@ class MessageLookup extends MessageLookupByLibrary {
       "Cree medios autónomos con un WIM integrado o distribuya una instalación directamente por IPv4.",
     ),
     "tools_section_iso_title": MessageLookupByLibrary.simpleMessage(
-      "ISO y despliegue por rojo",
+      "ISO y despliegue por red",
     ),
     "tools_section_office_desc": MessageLookupByLibrary.simpleMessage(
       "Despliega Microsoft Office LTSC o 365 de manera automatizada usando ODT.",
     ),
     "tools_section_office_title": MessageLookupByLibrary.simpleMessage(
-      "Instalador de oficina",
+      "Instalador de Microsoft Office",
     ),
     "tools_section_packages_desc": MessageLookupByLibrary.simpleMessage(
-      "Instale y actualice herramientas de desarrollo esenciales para Windows mediante Winget.",
+      "Instala editores, IDE y utilidades de desarrollo mediante Winget con verificación posterior.",
     ),
     "tools_section_packages_title": MessageLookupByLibrary.simpleMessage(
-      "Pila de aplicaciones",
+      "Programas y herramientas",
     ),
     "tools_sidebar_app_name": MessageLookupByLibrary.simpleMessage("RÉQUIEM"),
     "tools_sidebar_mode_badge": MessageLookupByLibrary.simpleMessage(
-      "Modo de herramientas locales",
+      "Herramientas locales",
     ),
     "tools_sidebar_tab_iso": MessageLookupByLibrary.simpleMessage(
       "ISO y Puente",
@@ -791,10 +803,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Activación KMS",
     ),
     "tools_sidebar_tab_office": MessageLookupByLibrary.simpleMessage(
-      "Instalación Oficina",
+      "Microsoft Office",
     ),
     "tools_sidebar_tab_packages": MessageLookupByLibrary.simpleMessage(
-      "Programas de pila",
+      "Programas",
     ),
     "unknown": MessageLookupByLibrary.simpleMessage("Desconocido"),
     "updateDescription": MessageLookupByLibrary.simpleMessage(

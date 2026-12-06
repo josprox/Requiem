@@ -1,0 +1,190 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:requiem_tools/models/post_install_config.dart';
+import 'package:requiem_tools/services/post_install_service.dart';
+import 'package:requiem_tools/services/runtime_storage_service.dart';
+
+void main() {
+  const mysql = PostInstallPackage(
+    id: 'mysql',
+    name: 'MySQL',
+    description: 'Servidor',
+    wingetId: 'Oracle.MySQL',
+  );
+
+  test('detecta por ID exacto de Winget', () {
+    expect(isPackageDetectedExactly(mysql, {'oracle.mysql'}, const {}), isTrue);
+  });
+
+  test('no confunde un nombre parcial con otro producto', () {
+    expect(
+      isPackageDetectedExactly(mysql, const {}, {
+        normalizeInstalledPackageName('MySQL Workbench 8.0 CE'),
+      }),
+      isFalse,
+    );
+  });
+
+  test('normaliza marcas y espacios', () {
+    expect(
+      normalizeInstalledPackageName('  IntelliJ IDEA®  '),
+      'intellij idea',
+    );
+  });
+
+  test('extrae únicamente versiones válidas de Winget', () {
+    expect(
+      parseWingetVersions('''
+Version
+----------------
+8.4.3
+8.4.2
+Texto no válido
+'''),
+      ['8.4.3', '8.4.2'],
+    );
+  });
+
+  test('deriva paquetes paralelos desde versiones oficiales', () {
+    expect(runtimeWingetId('php', 'PHP.PHP', '8.5.8'), 'PHP.PHP.8.5');
+    expect(
+      runtimeWingetId('java', 'EclipseAdoptium.Temurin.JDK', '25'),
+      'EclipseAdoptium.Temurin.25.JDK',
+    );
+    expect(
+      runtimeWingetId('postgresql', 'PostgreSQL.PostgreSQL', '18.7'),
+      'PostgreSQL.PostgreSQL.18',
+    );
+  });
+
+  test('acepta endpoints KMS dinámicos con o sin puerto', () {
+    final defaultPort = KmsEndpoint.tryParse('kms.empresa.com');
+    final customPort = KmsEndpoint.tryParse('https://kms.empresa.com:1690');
+
+    expect(defaultPort?.address, 'kms.empresa.com:1688');
+    expect(customPort?.host, 'kms.empresa.com');
+    expect(customPort?.port, 1690);
+    expect(KmsEndpoint.tryParse('kms.empresa.com/ruta'), isNull);
+  });
+
+  test('interpreta instalaciones de runtime con versión, ruta y PATH', () {
+    final installations = parseRuntimeInstallations('''
+[
+  {"Version":"8.4.3","Path":"C:\\\\php84\\\\php.exe","Source":"Instalación local","IsDefault":false},
+  {"Version":"8.5.1","Path":"C:\\\\php85\\\\php.exe","Source":"PATH","IsDefault":true}
+]
+''');
+
+    expect(installations, hasLength(2));
+    expect(installations.first.version, '8.5.1');
+    expect(installations.first.isDefault, isTrue);
+    expect(installations.first.path, r'C:\php85\php.exe');
+    expect(installations.last.source, 'Instalación local');
+  });
+
+  test('descarta respuestas de detección inválidas', () {
+    expect(parseRuntimeInstallations('no es JSON'), isEmpty);
+    expect(parseRuntimeInstallations(''), isEmpty);
+  });
+
+  test('calcula la raíz administrable sin incluir sólo bin', () {
+    expect(
+      runtimeInstallationRoot(
+        'java',
+        r'C:\Program Files\Eclipse Adoptium\jdk-21\bin\java.exe',
+      ),
+      r'C:\Program Files\Eclipse Adoptium\jdk-21',
+    );
+    expect(
+      runtimeInstallationRoot('php', r'C:\xampp\php\php.exe'),
+      r'C:\xampp\php',
+    );
+  });
+
+  test('sólo habilita eliminación directa para runtimes seguros', () {
+    final java = developmentRuntimes.firstWhere((item) => item.id == 'java');
+    final postgres = developmentRuntimes.firstWhere(
+      (item) => item.id == 'postgresql',
+    );
+    const external = RuntimeInstallation(
+      version: '21',
+      path: r'C:\Java\bin\java.exe',
+      source: 'PATH',
+      isDefault: true,
+    );
+    final managed = RuntimeInstallation(
+      version: '17',
+      path: p.join(
+        managedRuntimeDirectory('postgresql', '17'),
+        'bin',
+        'psql.exe',
+      ),
+      source: 'Requiem',
+      isDefault: false,
+    );
+
+    expect(canRemoveRuntimeInstallation(java, external), isTrue);
+    expect(canRemoveRuntimeInstallation(postgres, external), isFalse);
+    expect(canRemoveRuntimeInstallation(postgres, managed), isTrue);
+  });
+
+  test('el catálogo de herramientas cubre cada runtime publicado', () {
+    for (final runtime in developmentRuntimes) {
+      expect(
+        ecosystemTools.any((tool) => tool.runtimeId == runtime.id),
+        isTrue,
+        reason: '${runtime.name} debe ofrecer al menos una herramienta',
+      );
+    }
+  });
+
+  test('genera IDs versionados para RubyInstaller', () {
+    expect(
+      runtimeWingetId('ruby', 'RubyInstallerTeam.RubyWithDevKit', '3.4.7-1'),
+      'RubyInstallerTeam.RubyWithDevKit.3.4',
+    );
+  });
+
+  test('genera perfiles que anteponen el runtime seleccionado en Windows', () {
+    const directory = r'C:\Users\joss\AppData\Local\Requiem\runtimes\php\8.6.0';
+
+    expect(
+      windowsPathToMsysPath(directory),
+      '/c/Users/joss/AppData/Local/Requiem/runtimes/php/8.6.0',
+    );
+    expect(
+      windowsBashRuntimeProfileBlock('php', directory),
+      contains(r'export PATH="$REQUIEM_PHP_HOME:$PATH"'),
+    );
+    expect(
+      windowsPowerShellRuntimeProfileBlock('php', directory),
+      contains(r'$env:Path = "$env:REQUIEM_PHP_HOME;'),
+    );
+    expect(
+      windowsCmdRuntimeProfile('php', directory),
+      contains(r'set "PATH=%REQUIEM_PHP_HOME%;%PATH%"'),
+    );
+  });
+
+  test('todos los lenguajes ofrecen actualización con estrategia segura', () {
+    final php = developmentRuntimes.firstWhere((item) => item.id == 'php');
+    final java = developmentRuntimes.firstWhere((item) => item.id == 'java');
+    const xampp = RuntimeInstallation(
+      version: '8.4.28',
+      path: r'C:\xampp\php\php.exe',
+      source: 'PATH',
+      isDefault: false,
+    );
+    final managed = RuntimeInstallation(
+      version: '8.6.0',
+      path: p.join(managedRuntimeDirectory('php', '8.6.0'), 'php.exe'),
+      source: 'Requiem',
+      isDefault: true,
+    );
+
+    expect(canUpdateRuntimeInstallationInPlace(php, xampp), isTrue);
+    expect(canUpdateRuntimeInstallationInPlace(php, managed), isFalse);
+    expect(canUpdateRuntimeInstallation(php, xampp), isTrue);
+    expect(canUpdateRuntimeInstallation(java, managed), isTrue);
+  });
+}

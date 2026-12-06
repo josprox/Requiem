@@ -5,7 +5,7 @@
 **Requiem Installer** es un instalador multi-plataforma desarrollado en **Flutter Desktop** diseñado para operar en dos entornos principales:
 
 1. **Modo ISO (Linux Live ISO Installer)**: Un entorno autónomo basado en Debian Bookworm Live que despliega sistemas operativos Windows a partir de imágenes `.wim`/`.swm` directamente sobre NTFS desmontado, construyendo el almacén BCD y configurando los registros de arranque sin requerir Microsoft WinPE.
-2. **Modo Tools (Desktop Tools)**: Una herramienta post-instalación ejecutable sobre Windows para la gestión desatendida de software (vía `winget`), activación KMS de Windows/Office y personalización de marcas OEM.
+2. **Modo Tools (Desktop Tools)**: Una herramienta post-instalación multiplataforma para Programas y Lenguajes (Winget en Windows, Flatpak en Linux y Homebrew en macOS). Las funciones de activación KMS, Microsoft Office y las herramientas de clonado ISO/Puente del escritorio permanecen exclusivamente en Windows. El entorno Linux Live se detecta por `/run/live` y abre el Modo ISO en vez de Tools.
 
 ---
 
@@ -83,3 +83,40 @@ El pipeline de compilación de la ISO incluye un sistema de almacenamiento en ca
 4. **APT Cache**: Monta `/var/cache/apt/archives` dentro del chroot para evitar re-descargar paquetes Debian.
 5. **Incremental Flutter Build**: Sincroniza el código fuente manteniendo `.dart_tool` para compilar solo los cambios en segundos.
 6. **SquashFS & ISO Creation**: Empaqueta el chroot con `mksquashfs` y genera la ISO híbrida UEFI+BIOS mediante `grub-mkrescue` con el menú GRUB unificado.
+
+---
+
+## Autorización corporativa KMS
+
+El Modo Tools recibe una clave API con formato `rq_<id>_<secreto>` emitida por el panel Spring para un usuario corporativo activo. Requiem mantiene la clave sólo en memoria durante la sesión y no la persiste.
+
+1. Requiem solicita al servidor un `nonce` aleatorio de un solo uso.
+2. Calcula `HMAC-SHA256(nonce, SHA-256(clave API))` localmente.
+3. Envía únicamente el identificador público, el `nonce` y la prueba HMAC.
+4. El servidor localiza el hash de la clave, comprueba que tanto la credencial como el usuario sigan activos y autoriza temporalmente la IP.
+
+La clave completa nunca se transmite. El campo de servidor acepta `host`, `host:puerto` o una URL y propaga el puerto a la autorización y a la configuración KMS de Windows y Office; no existe un host corporativo codificado en Requiem. Las tareas de renovación automática permanecen deshabilitadas en este modo para no guardar credenciales en disco.
+
+---
+
+## Catálogo dinámico de lenguajes
+
+`RuntimeCatalogService` consulta metadatos de versión en los endpoints oficiales de cada proveedor (PHP para Windows, Python.org, Adoptium, Node.js, Microsoft .NET, Go, Rust, RubyInstaller, Deno, Bun, Zig, LLVM, PowerShell, MySQL, PostgreSQL y MariaDB). No existe una matriz de versiones fija en el código. Si un proveedor no responde, `PostInstallService` puede recurrir al catálogo de Winget sin inventar versiones.
+
+Las familias de paquetes versionadas permiten mantener, por ejemplo, PHP 8.5, 8.0 y 7.4 en paralelo. Node.js delega las instalaciones paralelas en NVM for Windows y Rust en Rustup. Al marcar **Usar como predeterminado**, Requiem localiza el binario instalado, guarda su ruta en `REQUIEM_<RUNTIME>_HOME` y la coloca al inicio del `PATH` del usuario; Java también actualiza `JAVA_HOME`. Cambiar la versión principal no desinstala las demás.
+
+La interfaz no consulta todos esos proveedores al abrir la sección. Cada catálogo se carga únicamente cuando el usuario expande su tarjeta y se conserva en memoria durante 15 minutos; el botón de actualización invalida esa entrada. El fondo evita filtros de desenfoque a pantalla completa y la consola inicia contraída, se abre automáticamente al ejecutar una tarea y puede volver a plegarse. Estas decisiones reducen trabajo de red, composición gráfica y espacio ocupado sin ocultar el progreso.
+
+En esa misma expansión, `PostInstallService.detectRuntimeInstallations` inspecciona `PATH`, rutas conocidas, paquetes Winget, claves de desinstalación y gestores de versiones. Valida cada candidato invocando el ejecutable, devuelve versión, ubicación, fuente y estado principal, y trata `dotnet --list-sdks` como catálogo local para representar correctamente los SDK instalados en paralelo.
+
+La exploración exige que el nombre del binario coincida con el runtime antes de ejecutarlo, limita la profundidad de paquetes Winget y no recorre árboles completos del registro. Los resultados se almacenan dos minutos. Las operaciones de administración escriben la selección principal en `REQUIEM_<RUNTIME>_HOME`, migran mediante copia a `%LOCALAPPDATA%\Requiem\runtimes` y sólo envían a la Papelera raíces validadas dentro de ubicaciones permitidas.
+
+Composer utiliza el instalador oficial de `getcomposer.org`, comprueba su firma SHA-384 dinámica publicada en `composer.github.io/installer.sig` y genera un lanzador administrado ligado al PHP seleccionado. Laravel Installer, PHPUnit y PHPStan se instalan después mediante ese Composer, sin invocar instaladores registrados de terceros.
+
+`ecosystemTools` es un catálogo declarativo que asocia cada runtime con sus CLIs. `EcosystemToolsPanel` filtra un ecosistema a la vez y ejecuta la detección en paralelo sólo para sus herramientas visibles. `PostInstallService.installEcosystemTool` enruta la instalación al gestor correspondiente y mantiene Composer como un caso reforzado. De esta forma se pueden ampliar lenguajes y herramientas sin duplicar paneles ni cargar decenas de procesos al entrar en la vista.
+
+`RuntimePlatformInfo` obtiene el sistema y la ABI real mediante `dart:io` y `dart:ffi`. `runtime_storage_service.dart` deriva una raíz por usuario y una carpeta `<runtime>/<versión>/<os>-<arquitectura>` usando semántica de rutas propia del sistema objetivo, lo que permite probar rutas Windows, POSIX y macOS sin depender del host de las pruebas.
+
+Los instaladores administrados no delegan la ubicación final al gestor del sistema. PHP para Windows usa `RuntimeCatalogService.archiveFor` para resolver el ZIP NTS x86/x64 y su SHA-256 desde el JSON oficial. Los demás lenguajes usan un binario oficial de `mise` seleccionado por OS/ABI y validado con el `digest` SHA-256 de GitHub Releases. Requiem le inyecta directorios de datos e instalaciones bajo su propia raíz y registra metadatos locales para detectar cada versión sin recorrer el disco.
+
+`ProgramPackageService` desacopla Programas de Winget. Resuelve un `ProgramPackageTarget` según el sistema, instala con Winget, Homebrew o Flatpak por usuario y verifica el paquete con el mismo proveedor. El panel filtra los elementos no disponibles en la plataforma actual. `PostInstallScreen` mantiene índices estables, pero sólo expone Programas y Lenguajes fuera de Windows; KMS, Office, ISO y Puente permanecen ocultos y protegidos también en sus manejadores.

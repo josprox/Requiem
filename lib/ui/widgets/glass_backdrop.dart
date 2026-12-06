@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
 
 class GlassBackdrop extends StatelessWidget {
   final Widget child;
@@ -11,25 +10,32 @@ class GlassBackdrop extends StatelessWidget {
 
     return Stack(
       children: [
-        // Dark Obsidian Base Background
         Positioned.fill(
-          child: Container(
-            color: const Color(0xFF090808),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  const Color(0xFF0B0D15),
+                  Color.lerp(const Color(0xFF0B0D15), scheme.primary, 0.055)!,
+                  const Color(0xFF090B11),
+                ],
+              ),
+            ),
           ),
         ),
-
-        // Glowing Orbs (WinUI 3 Mica / macOS Sonoma Style)
         Positioned(
-          top: -100,
-          left: -100,
-          width: 500,
-          height: 500,
+          top: -180,
+          left: -120,
+          width: 540,
+          height: 540,
           child: Container(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  scheme.primary.withValues(alpha: 0.25),
+                  scheme.primary.withValues(alpha: 0.2),
                   scheme.primary.withValues(alpha: 0.0),
                 ],
               ),
@@ -37,27 +43,10 @@ class GlassBackdrop extends StatelessWidget {
           ),
         ),
         Positioned(
-          bottom: -150,
-          right: -50,
-          width: 600,
-          height: 600,
-          child: Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  scheme.secondary.withValues(alpha: 0.15),
-                  scheme.secondary.withValues(alpha: 0.0),
-                ],
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 200,
-          right: 200,
-          width: 400,
-          height: 400,
+          bottom: -220,
+          right: -140,
+          width: 620,
+          height: 620,
           child: Container(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
@@ -70,31 +59,14 @@ class GlassBackdrop extends StatelessWidget {
             ),
           ),
         ),
-
-        // Backdrop Filter for Soft Acrylic Blur
-        Positioned.fill(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 70.0, sigmaY: 70.0),
-            child: Container(
-              color: Colors.transparent,
-            ),
-          ),
-        ),
-
-        // Thin premium layout grid overlay (subtle)
         Positioned.fill(
           child: Opacity(
-            opacity: 0.015,
-            child: CustomPaint(
-              painter: _GridPainter(),
-            ),
+            opacity: 0.012,
+            child: CustomPaint(painter: _GridPainter()),
           ),
         ),
 
-        // Content
-        Positioned.fill(
-          child: child,
-        ),
+        Positioned.fill(child: child),
       ],
     );
   }
