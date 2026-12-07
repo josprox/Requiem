@@ -57,6 +57,8 @@ jobs:
             echo "- Version: \`$version\`"
             echo "- Build: \`$build_number\`"
             echo "- Tag: \`v$version\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Ref: \`${GITHUB_REF_NAME}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
   validate:
@@ -125,6 +127,30 @@ jobs:
           flutter build windows --release `
             --build-name="$env:APP_VERSION" `
             --build-number="$env:BUILD_NUMBER"
+
+      - name: Record Windows build provenance
+        shell: pwsh
+        run: |
+          $release = Join-Path $PWD 'build/windows/x64/runner/Release'
+          $executable = Join-Path $release 'requiem_tools.exe'
+          if (-not (Test-Path -LiteralPath $executable)) {
+            throw "Flutter did not generate the expected executable: $executable"
+          }
+
+          $metadata = [ordered]@{
+            version = $env:APP_VERSION
+            buildNumber = [int]$env:BUILD_NUMBER
+            commit = $env:GITHUB_SHA
+            ref = $env:GITHUB_REF_NAME
+            runId = $env:GITHUB_RUN_ID
+            dirty = $false
+            builtAtUtc = (Get-Date).ToUniversalTime().ToString('o')
+            executableSha256 = (Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash
+          }
+          $metadataPath = Join-Path $release 'requiem-build-info.json'
+          $metadata | ConvertTo-Json | Set-Content -LiteralPath $metadataPath -Encoding utf8
+
+          "Windows executable SHA-256: ``$($metadata.executableSha256)``" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Bundle xorriso and wimlib tools
         shell: pwsh
@@ -244,11 +270,21 @@ jobs:
         run: |
           $installer = "dist/Requiem-Tools-Setup-v$env:APP_VERSION.exe"
           $portable = "dist/Requiem-Tools-Portable-v$env:APP_VERSION.zip"
+          $metadataPath = 'build/windows/x64/runner/Release/requiem-build-info.json'
           if (-not (Test-Path -LiteralPath $installer)) {
             throw "Installer was not generated: $installer"
           }
           if (-not (Test-Path -LiteralPath $portable)) {
             throw "Portable package was not generated: $portable"
+          }
+          if (-not (Test-Path -LiteralPath $metadataPath)) {
+            throw "Build provenance was not generated: $metadataPath"
+          }
+          $metadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
+          if ($metadata.version -ne $env:APP_VERSION -or
+              $metadata.commit -ne $env:GITHUB_SHA -or
+              $metadata.dirty -ne $false) {
+            throw 'The packaged Windows bundle does not match this workflow version and commit.'
           }
 
       - name: Upload Windows distribution
