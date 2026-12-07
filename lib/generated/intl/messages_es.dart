@@ -363,6 +363,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Seleccione un WIM y una interfaz IPv4 privada.",
     ),
     "iso_bridge_wim_selected_log": m21,
+    "iso_panel_button_capture_windows": MessageLookupByLibrary.simpleMessage(
+      "CLONAR ESTE WINDOWS A ISO",
+    ),
     "iso_panel_button_generate_iso": MessageLookupByLibrary.simpleMessage(
       "ISO GENERAR",
     ),
@@ -371,6 +374,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "iso_panel_button_simple_iso": MessageLookupByLibrary.simpleMessage(
       "OBTENER ISO PARA INSTALACIÓN SOLAMENTE",
+    ),
+    "iso_panel_capture_description": MessageLookupByLibrary.simpleMessage(
+      "La clonación usa una instantánea VSS y escribe el sistema directamente dentro del ISO de destino, sin crear primero otro WIM. El destino debe estar en una unidad distinta de C:.",
+    ),
+    "iso_panel_capture_save_dialog": MessageLookupByLibrary.simpleMessage(
+      "Guardar clon de este Windows como ISO de Requiem",
     ),
     "iso_panel_desc_media": MessageLookupByLibrary.simpleMessage(
       "Obtenga la base ISO para seleccionar un WIM al arrancar, o cree una ISO autónoma que ya incluya su imagen de Windows.",

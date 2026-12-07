@@ -1,5 +1,9 @@
 # Distribución de Requiem
 
+El workflow usa Flutter 3.50.0 y Dart 3.14 o posteriores. Este mínimo es
+necesario para `material_ui`, `cupertino_ui` y la API nativa de
+`window_manager` 0.7.
+
 El workflow `.github/workflows/distribution.yml` construye las tres variantes oficiales de Requiem mediante una ejecución manual desde **GitHub Actions > Build Requiem Distribution > Run workflow**:
 
 - `Requiem-Tools-Setup-vX.Y.Z.exe`: instalador de Windows generado con Inno Setup.

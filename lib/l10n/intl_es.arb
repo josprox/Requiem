@@ -1105,6 +1105,18 @@
   "@iso_panel_button_generate_iso": {
     "description": "iso_panel_button_generate_iso"
   },
+  "iso_panel_button_capture_windows": "CLONAR ESTE WINDOWS A ISO",
+  "@iso_panel_button_capture_windows": {
+    "description": "iso_panel_button_capture_windows"
+  },
+  "iso_panel_capture_description": "La clonación usa una instantánea VSS y escribe el sistema directamente dentro del ISO de destino, sin crear primero otro WIM. El destino debe estar en una unidad distinta de C:.",
+  "@iso_panel_capture_description": {
+    "description": "iso_panel_capture_description"
+  },
+  "iso_panel_capture_save_dialog": "Guardar clon de este Windows como ISO de Requiem",
+  "@iso_panel_capture_save_dialog": {
+    "description": "iso_panel_capture_save_dialog"
+  },
   "iso_panel_title_bridge": "Puente IPv4 de instalación",
   "@iso_panel_title_bridge": {
     "description": "iso_panel_title_bridge"

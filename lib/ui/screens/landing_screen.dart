@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'disk_selection_screen.dart';
 import 'wim_picker_screen.dart';
@@ -142,11 +142,12 @@ class _LandingScreenState extends State<LandingScreen>
                       Row(
                         children: [
                           FilledButton(
-                            onPressed: () {
+                            onPressed: () async {
                               final controller = context.read<MainController>();
                               final embedded =
                                   Platform.isLinux &&
-                                  controller.detectEmbeddedWim();
+                                  await controller.detectEmbeddedWim();
+                              if (!context.mounted) return;
                               final Widget next = Platform.isLinux && !embedded
                                   ? const WimPickerScreen()
                                   : const DiskSelectionScreen();

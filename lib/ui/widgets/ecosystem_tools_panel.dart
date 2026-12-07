@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/post_install_config.dart';
@@ -20,9 +20,12 @@ class EcosystemToolsPanel extends StatefulWidget {
 
 class _EcosystemToolsPanelState extends State<EcosystemToolsPanel> {
   final Map<String, RuntimeInstallation?> _detected = {};
+  final Set<String> _loadedRuntimes = {};
+  final Set<String> _loadingRuntimes = {};
   String _runtimeId = 'php';
-  bool _loading = false;
   String? _installing;
+
+  bool get _loading => _loadingRuntimes.contains(_runtimeId);
 
   List<EcosystemTool> get _tools =>
       ecosystemTools.where((tool) => tool.runtimeId == _runtimeId).toList();
@@ -33,26 +36,34 @@ class _EcosystemToolsPanelState extends State<EcosystemToolsPanel> {
     _refresh();
   }
 
-  Future<void> _refresh() async {
-    if (_loading) return;
-    setState(() => _loading = true);
-    final tools = _tools;
-    final results = await Future.wait(
-      tools.map(widget.service.detectEcosystemTool),
-    );
-    if (!mounted) return;
-    setState(() {
-      for (var index = 0; index < tools.length; index++) {
-        _detected[tools[index].id] = results[index];
+  Future<void> _refresh({String? runtimeId, bool refresh = false}) async {
+    final targetRuntime = runtimeId ?? _runtimeId;
+    if (_loadingRuntimes.contains(targetRuntime)) return;
+    setState(() => _loadingRuntimes.add(targetRuntime));
+    final tools = ecosystemTools
+        .where((tool) => tool.runtimeId == targetRuntime)
+        .toList(growable: false);
+    Map<String, RuntimeInstallation?> results = const {};
+    try {
+      results = await widget.service.detectEcosystemTools(
+        tools,
+        refresh: refresh,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _detected.addAll(results);
+          _loadedRuntimes.add(targetRuntime);
+          _loadingRuntimes.remove(targetRuntime);
+        });
       }
-      _loading = false;
-    });
+    }
   }
 
   Future<void> _selectRuntime(String runtimeId) async {
     if (runtimeId == _runtimeId) return;
     setState(() => _runtimeId = runtimeId);
-    await _refresh();
+    await _refresh(runtimeId: runtimeId);
   }
 
   Future<void> _install(EcosystemTool tool) async {
@@ -61,7 +72,7 @@ class _EcosystemToolsPanelState extends State<EcosystemToolsPanel> {
       await for (final line in widget.service.installEcosystemTool(tool)) {
         widget.onLog(line);
       }
-      await _refresh();
+      await _refresh(runtimeId: tool.runtimeId, refresh: true);
     } finally {
       if (mounted) setState(() => _installing = null);
     }
@@ -116,7 +127,7 @@ class _EcosystemToolsPanelState extends State<EcosystemToolsPanel> {
             ),
             IconButton.filledTonal(
               tooltip: 'Actualizar detección',
-              onPressed: _loading ? null : _refresh,
+              onPressed: _loading ? null : () => _refresh(refresh: true),
               icon: _loading
                   ? const SizedBox.square(
                       dimension: 17,
@@ -144,128 +155,140 @@ class _EcosystemToolsPanelState extends State<EcosystemToolsPanel> {
           ),
         ),
         const SizedBox(height: 14),
-        if (_loading)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 28),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = constraints.maxWidth > 760 ? 2 : 1;
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: tools.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: columns,
-                  mainAxisExtent: 150,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                ),
-                itemBuilder: (context, index) {
-                  final tool = tools[index];
-                  final installation = _detected[tool.id];
-                  final installing = _installing == tool.id;
-                  return Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.025),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: installation == null
-                            ? Colors.white.withValues(alpha: 0.06)
-                            : scheme.secondary.withValues(alpha: 0.24),
-                      ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth > 760 ? 2 : 1;
+            final runtimeLoaded = _loadedRuntimes.contains(_runtimeId);
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: tools.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                mainAxisExtent: 150,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+              ),
+              itemBuilder: (context, index) {
+                final tool = tools[index];
+                final installation = _detected[tool.id];
+                final installing = _installing == tool.id;
+                return Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.025),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: installation == null
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : scheme.secondary.withValues(alpha: 0.24),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              tool.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          if (installation != null)
+                            Text(
+                              'INSTALADO ${installation.version}',
+                              style: TextStyle(
+                                color: scheme.secondary,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        tool.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.5),
+                          fontSize: 11,
+                        ),
+                      ),
+                      const Spacer(),
+                      if (!runtimeLoaded)
+                        const Align(
+                          alignment: Alignment.centerRight,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox.square(
+                                dimension: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Text(
+                                'Comprobando…',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        )
+                      else if (installation != null)
                         Row(
                           children: [
                             Expanded(
                               child: Text(
-                                tool.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                            if (installation != null)
-                              Text(
-                                'INSTALADO ${installation.version}',
+                                installation.path,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: scheme.secondary,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white.withValues(alpha: 0.42),
+                                  fontFamily: 'monospace',
+                                  fontSize: 9.5,
                                 ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          tool.description,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.5),
-                            fontSize: 11,
-                          ),
-                        ),
-                        const Spacer(),
-                        if (installation != null)
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  installation.path,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.42),
-                                    fontFamily: 'monospace',
-                                    fontSize: 9.5,
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Copiar ubicación',
-                                onPressed: () => Clipboard.setData(
-                                  ClipboardData(text: installation.path),
-                                ),
-                                icon: const Icon(Icons.copy_rounded, size: 16),
-                              ),
-                            ],
-                          )
-                        else
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: FilledButton.tonalIcon(
-                              onPressed: _installing == null
-                                  ? () => _install(tool)
-                                  : null,
-                              icon: installing
-                                  ? const SizedBox.square(
-                                      dimension: 14,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.download_rounded,
-                                      size: 17,
-                                    ),
-                              label: Text(
-                                installing ? 'Instalando…' : 'Instalar',
                               ),
                             ),
+                            IconButton(
+                              tooltip: 'Copiar ubicación',
+                              onPressed: () => Clipboard.setData(
+                                ClipboardData(text: installation.path),
+                              ),
+                              icon: const Icon(Icons.copy_rounded, size: 16),
+                            ),
+                          ],
+                        )
+                      else
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: FilledButton.tonalIcon(
+                            onPressed: _installing == null
+                                ? () => _install(tool)
+                                : null,
+                            icon: installing
+                                ? const SizedBox.square(
+                                    dimension: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.download_rounded, size: 17),
+                            label: Text(
+                              installing ? 'Instalando…' : 'Instalar',
+                            ),
                           ),
-                      ],
-                    ),
-                  );
-                },
-              );
-            },
-          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        ),
       ],
     );
   }

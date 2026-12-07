@@ -1,7 +1,9 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino_ui;
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    as flutter_l10n;
 import 'package:window_manager/window_manager.dart';
 import 'package:provider/provider.dart';
 import 'generated/l10n.dart';
@@ -25,24 +27,20 @@ void main() async {
   final liveEnvironment = isRequiemLiveEnvironment();
 
   try {
-    // Initialize window manager
-    await windowManager.ensureInitialized();
-
     final appTitle = liveEnvironment ? 'Requiem Installer' : 'Requiem Tools';
-
-    WindowOptions windowOptions = WindowOptions(
-      size: const Size(1280, 720),
-      center: true,
-      backgroundColor: Colors.transparent,
-      skipTaskbar: false,
-      titleBarStyle: TitleBarStyle.hidden,
-      title: appTitle,
-    );
-
-    windowManager.waitUntilReadyToShow(windowOptions, () async {
-      await windowManager.show();
-      await windowManager.focus();
-    });
+    final window = WindowManager.instance.getCurrent();
+    if (window == null) {
+      throw StateError('No se encontró la ventana principal.');
+    }
+    window
+      ..title = appTitle
+      ..titleBarStyle = TitleBarStyle.hidden
+      ..backgroundColor = Colors.transparent.toNative()
+      ..isVisibleInTaskbar = true
+      ..setSize(const Size(1280, 720).toNative(), false)
+      ..center()
+      ..show()
+      ..focus();
   } catch (e) {
     debugPrint('Failed to initialize window_manager: $e');
   }
@@ -69,8 +67,8 @@ class RequiemApp extends StatelessWidget {
       localizationsDelegates: const [
         S.delegate,
         GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        flutter_l10n.GlobalWidgetsLocalizations.delegate,
+        cupertino_ui.GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: S.delegate.supportedLocales,
       theme: RequiemTheme.darkTheme,

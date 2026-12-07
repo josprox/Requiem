@@ -17,6 +17,7 @@ analyzer:
     - macos/**
     - linux/**
     - lib/generated/**
+    - scratch/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

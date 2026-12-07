@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
 import 'package:path/path.dart' as p;
+import '../../models/streamed_wim_image.dart';
 import '../deployment_service.dart';
 import '../process_service.dart';
 import 'deployment_provider.dart';
@@ -19,10 +20,13 @@ class LinuxDeploymentProvider implements DeploymentProvider {
     String? swmPattern,
   }) async* {
     final imageUri = Uri.tryParse(imagePath);
+    final streamedImage = StreamedWimSource.tryParse(imagePath);
     final isNetworkImage =
         imageUri != null &&
         (imageUri.scheme == 'http' || imageUri.scheme == 'https');
-    if (!isNetworkImage && !File(imagePath).existsSync()) {
+    if (!isNetworkImage &&
+        streamedImage == null &&
+        !File(imagePath).existsSync()) {
       yield DeploymentProgress(
         -1,
         'ERROR: Image file not found: $imagePath',
@@ -37,15 +41,19 @@ class LinuxDeploymentProvider implements DeploymentProvider {
         -1,
         isNetworkImage
             ? 'Streaming the prepared WIM directly to NTFS volume $targetDevice.'
+            : streamedImage != null
+            ? 'Streaming the embedded clone directly from the boot medium to $targetDevice.'
             : 'Applying WIM directly to NTFS volume $targetDevice (metadata-preserving mode).',
       );
     }
     final List<String> args = [
       'apply',
-      isNetworkImage ? '-' : imagePath,
+      isNetworkImage || streamedImage != null ? '-' : imagePath,
       index.toString(),
       destination,
     ];
+
+    if (streamedImage != null) args.add('--check');
 
     if (swmPattern != null) {
       args.add('--ref=$swmPattern');
@@ -67,6 +75,19 @@ class LinuxDeploymentProvider implements DeploymentProvider {
               '--silent',
               '--show-error',
               imagePath,
+            ],
+            consumerExecutable: 'wimlib-imagex',
+            consumerArguments: args,
+          )
+        : streamedImage != null
+        ? _processService.runPipedStreaming(
+            producerExecutable: 'dd',
+            producerArguments: [
+              'if=${streamedImage.devicePath}',
+              'iflag=skip_bytes,count_bytes',
+              'skip=${streamedImage.payloadOffset}',
+              'count=${streamedImage.payloadLength}',
+              'status=none',
             ],
             consumerExecutable: 'wimlib-imagex',
             consumerArguments: args,

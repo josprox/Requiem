@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:requiem_tools/services/deployment/linux_deployment_provider.dart';
 import 'package:requiem_tools/services/process_service.dart';
+import 'package:requiem_tools/models/streamed_wim_image.dart';
 
 class _StreamingProcessService extends ProcessService {
   _StreamingProcessService(this.lines);
@@ -10,6 +11,8 @@ class _StreamingProcessService extends ProcessService {
   final List<String> lines;
   bool piped = false;
   List<String>? consumerArguments;
+  String? producerExecutable;
+  List<String>? producerArguments;
 
   @override
   Stream<String> runStreaming(
@@ -33,6 +36,8 @@ class _StreamingProcessService extends ProcessService {
     String? workingDirectory,
   }) async* {
     piped = true;
+    this.producerExecutable = producerExecutable;
+    this.producerArguments = producerArguments;
     this.consumerArguments = consumerArguments;
     for (final line in lines) {
       yield line;
@@ -119,6 +124,40 @@ void main() {
     expect(process.consumerArguments, ['apply', '-', '1', '/dev/nvme0n1p3']);
     expect(progress.last.percentage, 1);
     expect(progress.last.isError, isFalse);
+  });
+
+  test('streams an appended ISO clone by byte range into wimlib', () async {
+    final process = _StreamingProcessService([
+      'Applying metadata to files: 100 of 100 (100%) done',
+    ]);
+    final provider = LinuxDeploymentProvider(process);
+    const source = StreamedWimSource(
+      devicePath: '/dev/loop0',
+      payloadOffset: 409600,
+      payloadLength: 1048576,
+    );
+
+    final progress = await provider
+        .applyImage(
+          imagePath: source.uri.toString(),
+          applyDir: '/mnt/windows',
+          targetDevice: '/dev/sda3',
+        )
+        .toList();
+
+    expect(process.producerExecutable, 'dd');
+    expect(
+      process.producerArguments,
+      containsAll(['if=/dev/loop0', 'skip=409600', 'count=1048576']),
+    );
+    expect(process.consumerArguments, [
+      'apply',
+      '-',
+      '1',
+      '/dev/sda3',
+      '--check',
+    ]);
+    expect(progress.last.percentage, 1);
   });
 
   test('forwards bootloader substeps through onLog immediately', () async {

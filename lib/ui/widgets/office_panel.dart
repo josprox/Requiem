@@ -1,24 +1,24 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/localizations.dart';
 import '../../models/post_install_config.dart';
 import 'panel.dart';
 
 class RequiemOfficePanel extends StatelessWidget {
-  final bool enabled;
   final bool renewalTask;
+  final bool busy;
   final OfficeDeploymentOption deployment;
-  final ValueChanged<bool> onEnabledChanged;
   final ValueChanged<OfficeDeploymentOption?> onDeploymentChanged;
-  final VoidCallback? onRun;
+  final VoidCallback? onActivate;
+  final VoidCallback? onInstall;
 
   const RequiemOfficePanel({
     super.key,
-    required this.enabled,
     required this.renewalTask,
+    required this.busy,
     required this.deployment,
-    required this.onEnabledChanged,
     required this.onDeploymentChanged,
-    required this.onRun,
+    required this.onActivate,
+    required this.onInstall,
   });
 
   @override
@@ -29,44 +29,40 @@ class RequiemOfficePanel extends StatelessWidget {
     return RequiemPanel(
       icon: Icons.cloud_download_rounded,
       accent: scheme.tertiary,
-      title: 'Office Deployment Tool',
-      trailing: SizedBox(
-        width: 210,
-        child: FilledButton.icon(
-          onPressed: enabled ? onRun : null,
-          icon: const Icon(Icons.download_for_offline_rounded, size: 16),
-          label: Text(t.downloadAndActivate),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 42),
-          ),
-        ),
-      ),
+      title: 'Microsoft Office',
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          DropdownButtonFormField<OfficeDeploymentOption>(
+            initialValue: deployment,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: t.officeVersion,
+              prefixIcon: const Icon(Icons.apps_rounded, size: 18),
+            ),
+            items: [
+              for (final option in officeDeploymentOptions)
+                DropdownMenuItem(value: option, child: Text(option.name)),
+            ],
+            onChanged: busy ? null : onDeploymentChanged,
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
             children: [
-              Expanded(
-                child: DropdownButtonFormField<OfficeDeploymentOption>(
-                  initialValue: deployment,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: t.officeVersion,
-                    prefixIcon: const Icon(Icons.apps_rounded, size: 18),
-                  ),
-                  items: [
-                    for (final option in officeDeploymentOptions)
-                      DropdownMenuItem(value: option, child: Text(option.name)),
-                  ],
-                  onChanged: enabled ? onDeploymentChanged : null,
-                ),
+              OutlinedButton.icon(
+                onPressed: busy ? null : onActivate,
+                icon: const Icon(Icons.key_rounded, size: 17),
+                label: const Text('Sólo activar Office instalado'),
               ),
-              const SizedBox(width: 14),
-              RequiemSwitchTile(
-                title: t.installOffice,
-                subtitle: 'ODT + KMS',
-                value: enabled,
-                color: scheme.tertiary,
-                onChanged: onEnabledChanged,
+              FilledButton.icon(
+                onPressed: busy ? null : onInstall,
+                icon: const Icon(
+                  Icons.download_for_offline_rounded,
+                  size: 17,
+                ),
+                label: Text(t.downloadAndActivate),
               ),
             ],
           ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/post_install_config.dart';
@@ -880,11 +880,14 @@ class _InstalledRuntimes extends StatelessWidget {
                           PopupMenuItem(
                             value: 'default',
                             enabled: !installation.isDefault,
-                            child: const ListTile(
-                              leading: Icon(Icons.route_rounded),
-                              title: Text('Usar como principal'),
-                              subtitle: Text('Colocar primero en PATH'),
-                              contentPadding: EdgeInsets.zero,
+                            child: const Material(
+                              color: Colors.transparent,
+                              child: ListTile(
+                                leading: Icon(Icons.route_rounded),
+                                title: Text('Usar como principal'),
+                                subtitle: Text('Colocar primero en PATH'),
+                                contentPadding: EdgeInsets.zero,
+                              ),
                             ),
                           ),
                           if (canUpdateRuntimeInstallation(
@@ -893,20 +896,23 @@ class _InstalledRuntimes extends StatelessWidget {
                           ))
                             PopupMenuItem(
                               value: 'update',
-                              child: ListTile(
-                                leading: const Icon(
-                                  Icons.system_update_alt_rounded,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: ListTile(
+                                  leading: const Icon(
+                                    Icons.system_update_alt_rounded,
+                                  ),
+                                  title: const Text('Actualizar versión'),
+                                  subtitle: Text(
+                                    canUpdateRuntimeInstallationInPlace(
+                                      runtime,
+                                      installation,
+                                    )
+                                    ? 'Respaldar y reemplazar en esta ruta'
+                                    : 'Instalar nueva y conservar la actual',
+                                  ),
+                                  contentPadding: EdgeInsets.zero,
                                 ),
-                                title: const Text('Actualizar versión'),
-                                subtitle: Text(
-                                  canUpdateRuntimeInstallationInPlace(
-                                        runtime,
-                                        installation,
-                                      )
-                                      ? 'Respaldar y reemplazar en esta ruta'
-                                      : 'Instalar nueva y conservar la actual',
-                                ),
-                                contentPadding: EdgeInsets.zero,
                               ),
                             ),
                           PopupMenuItem(
@@ -915,13 +921,16 @@ class _InstalledRuntimes extends StatelessWidget {
                               runtime,
                               installation,
                             ),
-                            child: const ListTile(
-                              leading: Icon(Icons.drive_file_move_outline),
-                              title: Text('Migrar a Requiem'),
-                              subtitle: Text(
-                                'Copiar a almacenamiento administrado',
+                            child: const Material(
+                              color: Colors.transparent,
+                              child: ListTile(
+                                leading: Icon(Icons.drive_file_move_outline),
+                                title: Text('Migrar a Requiem'),
+                                subtitle: Text(
+                                  'Copiar a almacenamiento administrado',
+                                ),
+                                contentPadding: EdgeInsets.zero,
                               ),
-                              contentPadding: EdgeInsets.zero,
                             ),
                           ),
                           PopupMenuItem(
@@ -930,11 +939,14 @@ class _InstalledRuntimes extends StatelessWidget {
                               runtime,
                               installation,
                             ),
-                            child: const ListTile(
-                              leading: Icon(Icons.delete_outline_rounded),
-                              title: Text('Quitar instalación'),
-                              subtitle: Text('Mover a la Papelera'),
-                              contentPadding: EdgeInsets.zero,
+                            child: const Material(
+                              color: Colors.transparent,
+                              child: ListTile(
+                                leading: Icon(Icons.delete_outline_rounded),
+                                title: Text('Quitar instalación'),
+                                subtitle: Text('Mover a la Papelera'),
+                                contentPadding: EdgeInsets.zero,
+                              ),
                             ),
                           ),
                         ],

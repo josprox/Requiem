@@ -18,6 +18,85 @@ String normalizeInstalledPackageName(String value) => value
     .replaceAll(RegExp(r'[^a-z0-9áéíóúüñ+#.]+'), ' ')
     .trim();
 
+String powershellEncodedCommand(String source) {
+  final bytes = <int>[];
+  for (final codeUnit in source.codeUnits) {
+    bytes
+      ..add(codeUnit & 0xff)
+      ..add((codeUnit >> 8) & 0xff);
+  }
+  return base64.encode(bytes);
+}
+
+String secureKmsRenewalScript({
+  required String kmsHost,
+  required int kmsPort,
+  required bool renewWindows,
+  required bool renewOffice,
+}) =>
+    r'''
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Security
+$root = Join-Path $env:ProgramData 'JossRed\MigrationTools'
+$keyPath = Join-Path $root 'kms-api-key.dpapi'
+$logPath = Join-Path $root 'kms-renew.log'
+function Write-RequiemLog([string]$message) {
+  Add-Content -LiteralPath $logPath -Encoding UTF8 -Value "[$(Get-Date -Format s)] $message"
+}
+try {
+  $protected = [System.Convert]::FromBase64String((Get-Content -LiteralPath $keyPath -Raw).Trim())
+  $keyBytes = [System.Security.Cryptography.ProtectedData]::Unprotect(
+    $protected,
+    $null,
+    [System.Security.Cryptography.DataProtectionScope]::LocalMachine
+  )
+  $apiKey = [System.Text.Encoding]::UTF8.GetString($keyBytes)
+  if ($apiKey -notmatch '^rq_([^_]+)_(.+)$') { throw 'La clave API cifrada no tiene un formato válido.' }
+  $tokenId = $Matches[1]
+  $baseUri = 'http://__KMS_HOST__:__KMS_PORT__'
+  $challenge = Invoke-RestMethod -Method Get -Uri "$baseUri/api/v1/kms-access/challenge" -DisableKeepAlive
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  $digest = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($apiKey))
+  $hmac = [System.Security.Cryptography.HMACSHA256]::new($digest)
+  $proofBytes = $hmac.ComputeHash([System.Text.Encoding]::UTF8.GetBytes([string]$challenge.nonce))
+  $proof = [System.Convert]::ToBase64String($proofBytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+  $body = @{ tokenId = $tokenId; nonce = [string]$challenge.nonce; proof = $proof } | ConvertTo-Json -Compress
+  Invoke-RestMethod -Method Post -Uri "$baseUri/api/v1/kms-access/authorize" -ContentType 'application/json' -Body $body -DisableKeepAlive | Out-Null
+  Write-RequiemLog 'Acceso KMS autorizado.'
+
+  if (__RENEW_WINDOWS__) {
+    $slmgr = Join-Path $env:WINDIR 'System32\slmgr.vbs'
+    & cscript.exe //nologo $slmgr /skms '__KMS_HOST__:__KMS_PORT__' 2>&1 | ForEach-Object { Write-RequiemLog $_ }
+    & cscript.exe //nologo $slmgr /ato 2>&1 | ForEach-Object { Write-RequiemLog $_ }
+  }
+  if (__RENEW_OFFICE__) {
+    $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }
+    foreach ($programRoot in $roots) {
+      foreach ($relative in @('Microsoft Office\Office16\ospp.vbs', 'Microsoft Office\Office15\ospp.vbs', 'Microsoft Office\root\Office16\ospp.vbs')) {
+        $ospp = Join-Path $programRoot $relative
+        if (-not (Test-Path -LiteralPath $ospp -PathType Leaf)) { continue }
+        & cscript.exe //nologo $ospp '/sethst:__KMS_HOST__' 2>&1 | ForEach-Object { Write-RequiemLog $_ }
+        & cscript.exe //nologo $ospp '/setprt:__KMS_PORT__' 2>&1 | ForEach-Object { Write-RequiemLog $_ }
+        & cscript.exe //nologo $ospp /act 2>&1 | ForEach-Object { Write-RequiemLog $_ }
+      }
+    }
+  }
+  Write-RequiemLog 'Renovación terminada.'
+} catch {
+  Write-RequiemLog "ERROR: $($_.Exception.Message)"
+  exit 1
+} finally {
+  if ($hmac) { $hmac.Dispose() }
+  if ($sha) { $sha.Dispose() }
+  if ($keyBytes) { [System.Array]::Clear($keyBytes, 0, $keyBytes.Length) }
+  $apiKey = $null
+}
+'''
+        .replaceAll('__KMS_HOST__', kmsHost.replaceAll("'", "''"))
+        .replaceAll('__KMS_PORT__', '$kmsPort')
+        .replaceAll('__RENEW_WINDOWS__', renewWindows ? r'$true' : r'$false')
+        .replaceAll('__RENEW_OFFICE__', renewOffice ? r'$true' : r'$false');
+
 bool isPackageDetectedExactly(
   PostInstallPackage package,
   Set<String> exportedIds,
@@ -470,6 +549,25 @@ const ecosystemTools = <EcosystemTool>[
   ),
 ];
 
+String? findEcosystemToolExecutable(
+  EcosystemTool tool,
+  Iterable<String> roots,
+) {
+  final names = <String>{
+    tool.command,
+    '${tool.command}.exe',
+    '${tool.command}.cmd',
+    '${tool.command}.bat',
+  };
+  for (final root in roots) {
+    for (final name in names) {
+      final candidate = File(p.join(root, name));
+      if (candidate.existsSync()) return p.normalize(candidate.path);
+    }
+  }
+  return null;
+}
+
 String runtimeInstallationRoot(String runtimeId, String executablePath) {
   final binaryDirectory = p.dirname(executablePath);
   return switch (runtimeId) {
@@ -596,6 +694,35 @@ class KmsEndpoint {
   }
 }
 
+/// Parte pública de una clave API emitida por el servidor corporativo.
+///
+/// El servidor sigue siendo la autoridad que valida la credencial. Esta
+/// lectura local sólo separa el identificador público necesario para la
+/// prueba HMAC y admite identificadores de versiones anteriores o futuras
+/// sin acoplar Requiem a una longitud hexadecimal concreta.
+class RequiemApiKey {
+  final String value;
+  final String tokenId;
+
+  const RequiemApiKey._(this.value, this.tokenId);
+
+  static RequiemApiKey? tryParse(String input) {
+    final value = input.trim();
+    if (!value.startsWith('rq_')) return null;
+
+    final separator = value.indexOf('_', 3);
+    if (separator < 0) return null;
+
+    final tokenId = value.substring(3, separator);
+    final secret = value.substring(separator + 1);
+    final validTokenId = RegExp(r'^[A-Za-z0-9-]{8,128}$').hasMatch(tokenId);
+    final validSecret = secret.length >= 16 && !RegExp(r'\s').hasMatch(secret);
+    if (!validTokenId || !validSecret) return null;
+
+    return RequiemApiKey._(value, tokenId);
+  }
+}
+
 class PostInstallService {
   final ProcessService _processService = ProcessService();
   final SystemInfoService _systemInfoService = SystemInfoService();
@@ -605,6 +732,8 @@ class PostInstallService {
   );
   final Map<String, ({DateTime loadedAt, List<RuntimeInstallation> items})>
   _installationCache = {};
+  final Map<String, ({DateTime loadedAt, RuntimeInstallation? installation})>
+  _ecosystemToolCache = {};
 
   /// Aplica configuraciones del sistema adaptadas a la edición detectada
   Stream<String> configureSystemByEdition() async* {
@@ -658,9 +787,8 @@ class PostInstallService {
 
   Future<String?> checkKmsEndpoint(String kmsHost, {int port = 1688}) async {
     try {
-      final addresses = await InternetAddress.lookup(
-        kmsHost,
-      ).timeout(const Duration(seconds: 8));
+      final addresses = await InternetAddress.lookup(kmsHost)
+          .timeout(const Duration(seconds: 8));
       if (addresses.isEmpty) {
         return 'El servidor KMS no tiene una direccion DNS valida.';
       }
@@ -689,12 +817,12 @@ class PostInstallService {
     required String apiKey,
     int port = 1688,
   }) async {
-    final safeApiKey = apiKey.trim();
-    final keyMatch = RegExp(r'^rq_([a-f0-9]{24})_(.+)$').firstMatch(safeApiKey);
-    if (keyMatch == null) {
+    final parsedApiKey = RequiemApiKey.tryParse(apiKey);
+    if (parsedApiKey == null) {
       return 'Escribe una clave API de Requiem válida.';
     }
-    final tokenId = keyMatch.group(1)!;
+    final safeApiKey = parsedApiKey.value;
+    final tokenId = parsedApiKey.tokenId;
 
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     try {
@@ -709,6 +837,7 @@ class PostInstallService {
         HttpHeaders.acceptHeader,
         'application/json',
       );
+      challengeRequest.headers.set(HttpHeaders.connectionHeader, 'close');
       final challengeResponse = await challengeRequest.close().timeout(
         const Duration(seconds: 10),
       );
@@ -735,6 +864,7 @@ class PostInstallService {
       );
       final authorizeRequest = await client.postUrl(authorizeUri);
       authorizeRequest.headers.contentType = ContentType.json;
+      authorizeRequest.headers.set(HttpHeaders.connectionHeader, 'close');
       authorizeRequest.write(
         jsonEncode({'tokenId': tokenId, 'nonce': nonce, 'proof': proof}),
       );
@@ -807,29 +937,22 @@ class PostInstallService {
     );
     yield 'Configurando Windows KMS: ${product.name} -> $kmsHost';
 
-    yield* _runAndYield('cscript.exe', [
-      '//nologo',
-      slmgr,
-      '/ipk',
-      product.key,
-    ]);
-    yield* _runAndYield('cscript.exe', [
-      '//nologo',
-      slmgr,
-      '/skms',
-      '$kmsHost:$kmsPort',
-    ]);
-    yield* _runAndYield('cscript.exe', ['//nologo', slmgr, '/ato']);
+    yield* _runCscriptCommandsElevated(
+      [
+        [slmgr, '/ipk', product.key],
+        [slmgr, '/skms', '$kmsHost:$kmsPort'],
+        [slmgr, '/ato'],
+      ],
+      label: 'Activación de Windows',
+    );
 
-    if (createRenewalTask) {
-      yield* createKmsRenewalTask(kmsHost: kmsHost, kmsPort: kmsPort);
-    }
   }
 
   Stream<String> activateOfficeKms({
     required String kmsHost,
     int kmsPort = 1688,
     required bool createRenewalTask,
+    OfficeDeploymentOption? option,
   }) async* {
     if (!Platform.isWindows) {
       yield 'Office KMS solo se ejecuta en Windows.';
@@ -848,25 +971,24 @@ class PostInstallService {
       return;
     }
 
+    yield 'Configurando la licencia por volumen de Office detectada -> $kmsHost';
+    if (option != null) yield 'Versión seleccionada: ${option.name}';
+    final commands = <List<String>>[];
     for (final ospp in osppFiles) {
-      yield 'Configurando la licencia por volumen de Office detectada -> $kmsHost';
-      yield 'Usando $ospp';
-      yield* _runAndYield('cscript.exe', [
-        '//nologo',
-        ospp,
-        '/sethst:$kmsHost',
-      ], accessDeniedIsWarning: true);
-      yield* _runAndYield('cscript.exe', [
-        '//nologo',
-        ospp,
-        '/setprt:$kmsPort',
-      ], accessDeniedIsWarning: true);
-      yield* _runAndYield('cscript.exe', ['//nologo', ospp, '/act']);
+      if (option != null) {
+        commands.add([ospp, '/inpkey:${option.kmsProduct.key}']);
+      }
+      commands.addAll([
+        [ospp, '/sethst:$kmsHost'],
+        [ospp, '/setprt:$kmsPort'],
+        [ospp, '/act'],
+      ]);
     }
+    yield* _runCscriptCommandsElevated(
+      commands,
+      label: 'Activación de Microsoft Office',
+    );
 
-    if (createRenewalTask) {
-      yield* createKmsRenewalTask(kmsHost: kmsHost, kmsPort: kmsPort);
-    }
   }
 
   Stream<String> installOfficeWithOdt({
@@ -962,41 +1084,99 @@ class PostInstallService {
       kmsHost: kmsHost,
       kmsPort: kmsPort,
       createRenewalTask: createRenewalTask,
+      option: option,
     );
   }
 
-  Stream<String> createKmsRenewalTask({
+  Stream<String> createSecureKmsRenewalTask({
     required String kmsHost,
+    required String apiKey,
     int kmsPort = 1688,
+    required bool renewWindows,
+    required bool renewOffice,
   }) async* {
+    final parsedKey = RequiemApiKey.tryParse(apiKey);
+    if (parsedKey == null) {
+      yield 'Tarea de renovación: ERROR, la clave API no es válida.';
+      return;
+    }
     final programData =
         Platform.environment['ProgramData'] ?? r'C:\ProgramData';
     final targetDir = Directory(
       p.join(programData, 'JossRed', 'MigrationTools'),
     );
-    await targetDir.create(recursive: true);
-
-    final script = File(p.join(targetDir.path, 'kms-renew.cmd'));
-    await script.writeAsString(_kmsRenewalScript(kmsHost, kmsPort));
-    yield 'Script de renovación KMS creado: ${script.path}';
-
-    final result = await _processService.run('schtasks.exe', [
-      '/Create',
-      '/TN',
-      r'\JossRed\KMS Renewal',
-      '/TR',
-      'cmd.exe /c "${script.path}"',
-      '/SC',
-      'DAILY',
-      '/MO',
-      '160',
-      '/RU',
-      'SYSTEM',
-      '/RL',
-      'HIGHEST',
-      '/F',
-    ]);
-    yield _formatResult('schtasks', result);
+    final renewalPath = p.join(targetDir.path, 'kms-renew.ps1');
+    final keyPath = p.join(targetDir.path, 'kms-api-key.dpapi');
+    final setupLogPath = p.join(
+      Directory.systemTemp.path,
+      'requiem-kms-task-${DateTime.now().microsecondsSinceEpoch}.log',
+    );
+    final renewal = secureKmsRenewalScript(
+      kmsHost: kmsHost,
+      kmsPort: kmsPort,
+      renewWindows: renewWindows,
+      renewOffice: renewOffice,
+    );
+    final renewalBase64 = base64.encode(utf8.encode(renewal));
+    final safeApiKey = _powerShellLiteral(parsedKey.value);
+    final safeRoot = _powerShellLiteral(targetDir.path);
+    final safeRenewalPath = _powerShellLiteral(renewalPath);
+    final safeKeyPath = _powerShellLiteral(keyPath);
+    final safeSetupLog = _powerShellLiteral(setupLogPath);
+    final setupScript = '''
+\$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Security
+\$root = '$safeRoot'
+\$renewalPath = '$safeRenewalPath'
+\$keyPath = '$safeKeyPath'
+\$setupLog = '$safeSetupLog'
+try {
+  New-Item -ItemType Directory -Path \$root -Force | Out-Null
+  \$keyBytes = [System.Text.Encoding]::UTF8.GetBytes('$safeApiKey')
+  \$protected = [System.Security.Cryptography.ProtectedData]::Protect(
+    \$keyBytes,
+    \$null,
+    [System.Security.Cryptography.DataProtectionScope]::LocalMachine
+  )
+  [System.Convert]::ToBase64String(\$protected) | Set-Content -LiteralPath \$keyPath -Encoding ASCII
+  [System.IO.File]::WriteAllBytes(\$renewalPath, [System.Convert]::FromBase64String('$renewalBase64'))
+  & icacls.exe \$root /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+  \$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"\$renewalPath`""
+  \$trigger = New-ScheduledTaskTrigger -Daily -DaysInterval 7 -At '03:00'
+  \$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+  Register-ScheduledTask -TaskName 'Requiem KMS Renewal' -Action \$action -Trigger \$trigger -Settings \$settings -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
+  'Tarea Requiem KMS Renewal creada; clave protegida con DPAPI LocalMachine.' | Set-Content -LiteralPath \$setupLog -Encoding UTF8
+} catch {
+  "ERROR: \$(\$_.Exception.Message)" | Set-Content -LiteralPath \$setupLog -Encoding UTF8
+  exit 1
+} finally {
+  if (\$keyBytes) { [System.Array]::Clear(\$keyBytes, 0, \$keyBytes.Length) }
+}
+''';
+    final encoded = powershellEncodedCommand(setupScript);
+    final launcher =
+        "try { \$process=Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand $encoded' -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit \$process.ExitCode } catch { Write-Error \$_; exit 1223 }";
+    yield 'Creando renovación segura cada 7 días…';
+    final result = await _processService.run('powershell.exe', [
+      '-NoProfile',
+      '-WindowStyle',
+      'Hidden',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-Command',
+      launcher,
+    ], timeout: const Duration(minutes: 10));
+    final setupLog = File(setupLogPath);
+    final output = await setupLog.exists()
+        ? await setupLog.readAsString()
+        : result.stderr;
+    try {
+      if (await setupLog.exists()) await setupLog.delete();
+    } catch (_) {}
+    yield _formatResult(
+      'Tarea Requiem KMS Renewal',
+      ProcessResult(result.exitCode, output, result.stderr),
+    );
   }
 
   Stream<String> installPackages(List<PostInstallPackage> packages) async* {
@@ -1965,7 +2145,75 @@ if ($runtimeId -eq 'java') {
 
   String _powerShellLiteral(String value) => value.replaceAll("'", "''");
 
-  Future<RuntimeInstallation?> detectEcosystemTool(EcosystemTool tool) async {
+  Future<Map<String, RuntimeInstallation?>> detectEcosystemTools(
+    Iterable<EcosystemTool> tools, {
+    bool refresh = false,
+  }) async {
+    final results = <String, RuntimeInstallation?>{};
+    final pending = <EcosystemTool>[];
+    final now = DateTime.now();
+
+    for (final tool in tools) {
+      final cached = _ecosystemToolCache[tool.id];
+      if (!refresh &&
+          cached != null &&
+          now.difference(cached.loadedAt) < const Duration(minutes: 15)) {
+        results[tool.id] = cached.installation;
+      } else {
+        pending.add(tool);
+      }
+    }
+
+    final roots = Platform.isWindows
+        ? _windowsEcosystemToolRoots()
+        : const <String>[];
+    final detected = await Future.wait(
+      pending.map((tool) async {
+        try {
+          final managed = await _managedEcosystemTool(tool);
+          if (managed != null) return MapEntry(tool.id, managed);
+
+          if (Platform.isWindows && tool.installer != 'powershell-module') {
+            final executable = findEcosystemToolExecutable(tool, roots);
+            return MapEntry<String, RuntimeInstallation?>(
+              tool.id,
+              executable == null
+                  ? null
+                  : RuntimeInstallation(
+                      version: 'Detectada',
+                      path: executable,
+                      source: 'PATH',
+                      isDefault: true,
+                    ),
+            );
+          }
+
+          return MapEntry(
+            tool.id,
+            await _detectEcosystemToolWithCommand(tool),
+          );
+        } catch (_) {
+          return MapEntry<String, RuntimeInstallation?>(tool.id, null);
+        }
+      }),
+    );
+
+    for (final entry in detected) {
+      results[entry.key] = entry.value;
+      _ecosystemToolCache[entry.key] = (
+        loadedAt: DateTime.now(),
+        installation: entry.value,
+      );
+    }
+    return results;
+  }
+
+  Future<RuntimeInstallation?> detectEcosystemTool(
+    EcosystemTool tool, {
+    bool refresh = false,
+  }) async => (await detectEcosystemTools([tool], refresh: refresh))[tool.id];
+
+  Future<RuntimeInstallation?> _managedEcosystemTool(EcosystemTool tool) async {
     final managedMetadata = File(
       p.join(managedRuntimeRoot(), '.tool-metadata', '${tool.id}.json'),
     );
@@ -1974,12 +2222,8 @@ if ($runtimeId -eq 'java') {
         final data = jsonDecode(await managedMetadata.readAsString());
         final executable = data['path']?.toString();
         if (executable != null && File(executable).existsSync()) {
-          final version = await _processService.run(executable, ['--version']);
-          final match = RegExp(
-            r'\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?',
-          ).firstMatch('${version.stdout}\n${version.stderr}');
           return RuntimeInstallation(
-            version: match?.group(0) ?? 'Desconocida',
+            version: data['version']?.toString() ?? 'Administrada',
             path: executable,
             source: 'Requiem · mise',
             isDefault: true,
@@ -1987,6 +2231,29 @@ if ($runtimeId -eq 'java') {
         }
       } catch (_) {}
     }
+    return null;
+  }
+
+  List<String> _windowsEcosystemToolRoots() {
+    final environment = Platform.environment;
+    return <String>{
+      ...(environment['PATH'] ?? '').split(';'),
+      p.join(environment['APPDATA'] ?? '', 'Composer', 'vendor', 'bin'),
+      p.join(environment['APPDATA'] ?? '', 'npm'),
+      p.join(environment['LOCALAPPDATA'] ?? '', 'Requiem', 'tools', 'composer'),
+      p.join(environment['USERPROFILE'] ?? '', '.dotnet', 'tools'),
+      p.join(environment['USERPROFILE'] ?? '', '.cargo', 'bin'),
+      p.join(environment['LOCALAPPDATA'] ?? '', 'Pub', 'Cache', 'bin'),
+      p.join(environment['USERPROFILE'] ?? '', 'go', 'bin'),
+      p.join(environment['APPDATA'] ?? '', 'Python', 'Scripts'),
+    }.where((root) => root.trim().isNotEmpty).toList(growable: false);
+  }
+
+  Future<RuntimeInstallation?> _detectEcosystemToolWithCommand(
+    EcosystemTool tool,
+  ) async {
+    final managed = await _managedEcosystemTool(tool);
+    if (managed != null) return managed;
     if (!Platform.isWindows) return _detectEcosystemToolUnix(tool);
     final names = <String>{
       tool.command,
@@ -2145,11 +2412,10 @@ $match = [regex]::Match($output, '\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?')
               p.join(managedRuntimeRoot(), '.tool-metadata'),
             );
             await metadataDirectory.create(recursive: true);
-            await File(
-              p.join(metadataDirectory.path, '${tool.id}.json'),
-            ).writeAsString(
-              jsonEncode({'path': executable.path, 'version': 'latest'}),
-            );
+            await File(p.join(metadataDirectory.path, '${tool.id}.json'))
+                .writeAsString(
+                  jsonEncode({'path': executable.path, 'version': 'latest'}),
+                );
             if (!Platform.isWindows) {
               await _writeUnixPathBlock(tool.id, p.dirname(executable.path));
             } else {
@@ -2263,13 +2529,8 @@ $match = [regex]::Match($output, '\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?')
     }
     final path =
         managedPath ?? which!.stdout.trim().split(RegExp(r'[\r\n]+')).first;
-    final version = await _processService.run(path, ['--version']);
-    final output = '${version.stdout}\n${version.stderr}';
-    final match = RegExp(
-      r'\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?',
-    ).firstMatch(output);
     return RuntimeInstallation(
-      version: match?.group(0) ?? 'Desconocida',
+      version: 'Detectada',
       path: path,
       source: 'Herramienta de ecosistema',
       isDefault: true,
@@ -3077,6 +3338,69 @@ Write-Output "$homeVariable=$binaryPath"
     );
   }
 
+  Stream<String> _runCscriptCommandsElevated(
+    List<List<String>> commands, {
+    required String label,
+  }) async* {
+    if (commands.isEmpty) return;
+    final directory = await Directory.systemTemp.createTemp(
+      'requiem-elevated-',
+    );
+    final log = File(p.join(directory.path, 'activate.log'));
+    String quote(String value) => "'${_powerShellLiteral(value)}'";
+
+    final elevatedScript = StringBuffer()
+      ..writeln("\$ErrorActionPreference = 'Continue'")
+      ..writeln("\$logPath = ${quote(log.path)}")
+      ..writeln("'Requiem: operación elevada' | Out-File -LiteralPath \$logPath -Encoding utf8")
+      ..writeln('\$requiemExit = 0');
+    for (final command in commands) {
+      elevatedScript
+        ..writeln("'' | Out-File -LiteralPath \$logPath -Append -Encoding utf8")
+        ..writeln(
+          '\$requiemOutput = & cscript.exe //nologo ${command.map(quote).join(' ')} 2>&1',
+        )
+        ..writeln('\$requiemCommandExit = \$LASTEXITCODE')
+        ..writeln(
+          '\$requiemOutput | Out-File -LiteralPath \$logPath -Append -Encoding utf8',
+        )
+        ..writeln(
+          'if (\$requiemCommandExit -ne 0) { \$requiemExit = \$requiemCommandExit }',
+        );
+    }
+    elevatedScript.writeln('exit \$requiemExit');
+
+    try {
+      yield '$label: solicitando permisos de administrador…';
+      final encoded = powershellEncodedCommand(elevatedScript.toString());
+      final launcher =
+          "try { \$process=Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand $encoded' -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit \$process.ExitCode } catch { Write-Error \$_; exit 1223 }";
+      final elevated = await _processService.run('powershell.exe', [
+        '-NoProfile',
+        '-WindowStyle',
+        'Hidden',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-Command',
+        launcher,
+      ], timeout: const Duration(minutes: 10));
+      final output = await log.exists() ? await log.readAsString() : '';
+      final diagnostics = output.trim().isNotEmpty
+          ? output
+          : elevated.stderr.trim().isNotEmpty
+          ? elevated.stderr
+          : 'El proceso elevado terminó sin crear el registro de activación.';
+      yield _formatResult(
+        label,
+        ProcessResult(elevated.exitCode, diagnostics, elevated.stderr),
+      );
+    } finally {
+      try {
+        await directory.delete(recursive: true);
+      } catch (_) {}
+    }
+  }
+
   String _formatResult(
     String label,
     ProcessResult result, {
@@ -3099,42 +3423,6 @@ Write-Output "$homeVariable=$binaryPath"
         : 'ERROR${result.exitCode == 0 ? '' : ' ${result.exitCode}'}';
     if (output.isEmpty) return '$label: $status';
     return '$label: $status\n$output';
-  }
-
-  String _kmsRenewalScript(String kmsHost, int kmsPort) {
-    return '''@echo off
-setlocal
-set KMS_HOST=$kmsHost
-set KMS_PORT=$kmsPort
-set LOG_DIR=%ProgramData%\\JossRed\\MigrationTools
-if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
-set LOG_FILE=%LOG_DIR%\\kms-renew.log
-
-echo [%date% %time%] Starting KMS renewal >> "%LOG_FILE%"
-
-if exist "%windir%\\System32\\slmgr.vbs" (
-  cscript //nologo "%windir%\\System32\\slmgr.vbs" /skms %KMS_HOST%:%KMS_PORT% >> "%LOG_FILE%" 2>&1
-  cscript //nologo "%windir%\\System32\\slmgr.vbs" /ato >> "%LOG_FILE%" 2>&1
-)
-
-for %%P in (
-  "%ProgramFiles%\\Microsoft Office\\Office16"
-  "%ProgramFiles%\\Microsoft Office\\Office15"
-  "%ProgramFiles%\\Microsoft Office\\root\\Office16"
-  "%ProgramFiles(x86)%\\Microsoft Office\\Office16"
-  "%ProgramFiles(x86)%\\Microsoft Office\\Office15"
-  "%ProgramFiles(x86)%\\Microsoft Office\\root\\Office16"
-) do (
-  if exist "%%~P\\ospp.vbs" (
-    cscript //nologo "%%~P\\ospp.vbs" /sethst:%KMS_HOST% >> "%LOG_FILE%" 2>&1
-    cscript //nologo "%%~P\\ospp.vbs" /setprt:%KMS_PORT% >> "%LOG_FILE%" 2>&1
-    cscript //nologo "%%~P\\ospp.vbs" /act >> "%LOG_FILE%" 2>&1
-  )
-)
-
-echo [%date% %time%] Finished KMS renewal >> "%LOG_FILE%"
-endlocal
-''';
   }
 
   String _officeConfigurationXml(OfficeDeploymentOption option) {

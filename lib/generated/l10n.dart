@@ -2470,6 +2470,36 @@ class S {
     );
   }
 
+  /// `CLONAR ESTE WINDOWS A ISO`
+  String get iso_panel_button_capture_windows {
+    return Intl.message(
+      'CLONAR ESTE WINDOWS A ISO',
+      name: 'iso_panel_button_capture_windows',
+      desc: 'iso_panel_button_capture_windows',
+      args: [],
+    );
+  }
+
+  /// `La clonación usa una instantánea VSS y escribe el sistema directamente dentro del ISO de destino, sin crear primero otro WIM. El destino debe estar en una unidad distinta de C:.`
+  String get iso_panel_capture_description {
+    return Intl.message(
+      'La clonación usa una instantánea VSS y escribe el sistema directamente dentro del ISO de destino, sin crear primero otro WIM. El destino debe estar en una unidad distinta de C:.',
+      name: 'iso_panel_capture_description',
+      desc: 'iso_panel_capture_description',
+      args: [],
+    );
+  }
+
+  /// `Guardar clon de este Windows como ISO de Requiem`
+  String get iso_panel_capture_save_dialog {
+    return Intl.message(
+      'Guardar clon de este Windows como ISO de Requiem',
+      name: 'iso_panel_capture_save_dialog',
+      desc: 'iso_panel_capture_save_dialog',
+      args: [],
+    );
+  }
+
   /// `Puente IPv4 de instalación`
   String get iso_panel_title_bridge {
     return Intl.message(

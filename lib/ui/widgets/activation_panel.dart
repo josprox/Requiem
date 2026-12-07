@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/localizations.dart';
 import 'panel.dart';
 
@@ -100,8 +100,8 @@ class RequiemActivationPanel extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: RequiemSwitchTile(
-                  title: t.kmsTask160Days,
-                  subtitle: t.automaticRenewal,
+                  title: 'Renovación segura',
+                  subtitle: 'Cada 7 días · clave protegida con DPAPI',
                   value: renewalTask,
                   color: scheme.secondary,
                   onChanged: onRenewalChanged,

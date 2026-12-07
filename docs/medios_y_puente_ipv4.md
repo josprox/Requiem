@@ -1,6 +1,6 @@
 # Medios con WIM y puente IPv4
 
-Requiem Tools para Windows incorpora la sección **ISO y Puente**. Esta sección trabaja con la ISO base publicada en el último GitHub Release del repositorio y ofrece tres flujos.
+Requiem Tools para Windows incorpora la sección **ISO y Puente**. Esta sección trabaja con la ISO base publicada en el último GitHub Release del repositorio y ofrece cuatro flujos.
 
 ## ISO simple
 
@@ -21,6 +21,29 @@ Requiem Tools para Windows incorpora la sección **ISO y Puente**. Esta sección
 El manifiesto registra nombre original, tamaño, SHA-256, índice y fecha de creación. La ISO usa nivel 3 para admitir un WIM mayor de 4 GiB.
 
 Durante el arranque Live, `WimScannerService` da prioridad al payload integrado. Si existe, la pantalla para escoger WIM se omite y se abre directamente la selección del disco de destino. El menú GRUB permanece sin cambios.
+
+## Capturar este Windows directamente a ISO
+
+**Clonar este Windows a ISO** crea un respaldo instalable del volumen del sistema en ejecución sin reiniciar ni abrir CMD. Requiem exige permisos de administrador y usa `wimlib-imagex capture --snapshot`: VSS mantiene una vista coherente de `C:` mientras la aplicación escribe un WIM pipable directamente al ISO seleccionado en otra unidad.
+
+```text
+C: (instantánea VSS) -> stdout de wimlib -> D:\Requiem-Clon-Windows.iso.partial
+                                                |
+                                      validación + renombrado
+                                                v
+                                   D:\Requiem-Clon-Windows.iso
+```
+
+No se crea un `.wim` intermedio. El único archivo grande es el `.iso.partial`, que se convierte en el `.iso` final mediante un renombrado en la misma unidad. La ISO contiene un manifiesto fijo en `/requiem/payload/stream.json`; el payload WIM comienza después de la imagen ISO9660. Al arrancar, el Live resuelve el dispositivo crudo con `findmnt`, valida la firma `WLPWM` y usa `dd` con `skip`/`count` para entregar exactamente ese rango a `wimlib-imagex apply`.
+
+Condiciones importantes:
+
+- El destino debe estar en una unidad diferente del volumen del sistema y disponer, de forma conservadora, del espacio usado en `C:` más 4 GiB. La compresión LZX normalmente reduce el tamaño real.
+- `pagefile.sys`, `hiberfil.sys`, `swapfile.sys`, la papelera, la caché de Windows Update y archivos temporales del sistema no se capturan. Los programas, perfiles y documentos sí se incluyen.
+- VSS no duplica todo `C:`, pero Windows puede reservar espacio de instantáneas para conservar bloques que cambien durante la captura. Conviene no instalar programas ni mover grandes cantidades de datos hasta que termine.
+- Si la operación falla o se interrumpe, `C:` no se modifica. Queda un archivo `.partial` marcado como incompleto que el Live ignora.
+- Es una clonación de respaldo de la instalación actual, no una imagen generalizada. Para distribuir Windows a hardware distinto se debe usar Sysprep y captura offline.
+- El ISO contiene datos personales y secretos del sistema en forma legible para quien posea el archivo. Debe almacenarse y transportarse como un respaldo sensible.
 
 ## Puente IPv4
 

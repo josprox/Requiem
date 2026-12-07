@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../models/post_install_config.dart';
 
 class RequiemPanel extends StatelessWidget {

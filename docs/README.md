@@ -7,7 +7,7 @@ Bienvenido a la documentación técnica oficial de **Requiem Installer**.
 | Documento | Descripción |
 |---|---|
 | [distribucion.md](./distribucion.md) | Workflow manual, artefactos Windows/ISO y publicación de Releases en borrador |
-| [medios_y_puente_ipv4.md](./medios_y_puente_ipv4.md) | ISO simple, empaquetado de WIM y despliegue directo por puente IPv4 |
+| [medios_y_puente_ipv4.md](./medios_y_puente_ipv4.md) | ISO simple, empaquetado WIM, captura VSS directa a ISO y puente IPv4 |
 | [arquitectura.md](./arquitectura.md) | Estructura general del proyecto, flujos de despliegue en Linux y arquitectura del pipeline |
 | [servidor_corporativo.md](./servidor_corporativo.md) | Usuarios Spring, claves API, HMAC y puertos de la integración corporativa |
 | [lenguajes_y_servicios.md](./lenguajes_y_servicios.md) | Catálogos oficiales, instalaciones paralelas y selección mediante PATH |

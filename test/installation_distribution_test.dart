@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:requiem_tools/models/installation_source.dart';
 import 'package:requiem_tools/services/iso_packaging_service.dart';
+import 'package:requiem_tools/services/live_capture_iso_service.dart';
+import 'package:requiem_tools/models/streamed_wim_image.dart';
 import 'package:requiem_tools/services/wifi_network_service.dart';
 
 void main() {
@@ -68,6 +72,51 @@ void main() {
       ),
       '/cygdrive/c/Users/Joss/AppData/Local/Temp/iso tree',
     );
+  });
+
+  test('streamed WIM manifest keeps a fixed ISO file extent', () {
+    final manifest = StreamedWimManifest(
+      status: 'complete',
+      payloadOffset: 123456,
+      payloadLength: 987654,
+      sourceVolume: 'C:',
+      imageName: 'Windows backup',
+      sha256: List.filled(64, 'a').join(),
+      createdAt: DateTime.utc(2026, 12, 6),
+    );
+
+    final encoded = manifest.encodeFixed();
+    final parsed = StreamedWimManifest.tryParse(String.fromCharCodes(encoded));
+
+    expect(encoded, hasLength(StreamedWimManifest.manifestSize));
+    expect(parsed, isNotNull);
+    expect(parsed!.isComplete, isTrue);
+    expect(parsed.payloadOffset, 123456);
+  });
+
+  test('parses xorriso report_lba output for the embedded manifest', () {
+    expect(
+      LiveCaptureIsoService.parseManifestLba(
+        "File data lba:  0 ,     43210 ,      4096 , '/requiem/payload/stream.json'",
+      ),
+      43210,
+    );
+  });
+
+  test('append mode permits patching an existing ISO extent', () async {
+    final directory = await Directory.systemTemp.createTemp('requiem-iso-io-');
+    addTearDown(() => directory.delete(recursive: true));
+    final file = File('${directory.path}${Platform.pathSeparator}image.iso');
+    await file.writeAsBytes(List<int>.filled(32, 0));
+
+    final handle = await file.open(mode: FileMode.append);
+    await handle.setPosition(8);
+    await handle.writeFrom([1, 2, 3, 4]);
+    await handle.close();
+
+    final bytes = await file.readAsBytes();
+    expect(bytes.length, 32);
+    expect(bytes.sublist(8, 12), [1, 2, 3, 4]);
   });
 
   test('parses and de-duplicates Wi-Fi networks by strongest signal', () {

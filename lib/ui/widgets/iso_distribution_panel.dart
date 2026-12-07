@@ -1,11 +1,13 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../services/bridge_server_service.dart';
 import '../../services/iso_packaging_service.dart';
+import '../../services/live_capture_iso_service.dart';
 import '../../core/localizations.dart';
 import 'panel.dart';
 
@@ -20,6 +22,7 @@ class IsoDistributionPanel extends StatefulWidget {
 
 class _IsoDistributionPanelState extends State<IsoDistributionPanel> {
   final IsoPackagingService _isoService = IsoPackagingService();
+  final LiveCaptureIsoService _liveCaptureService = LiveCaptureIsoService();
   final BridgeServerService _bridgeService = BridgeServerService();
   bool _busy = false;
   double? _progress;
@@ -49,7 +52,9 @@ class _IsoDistributionPanelState extends State<IsoDistributionPanel> {
       });
     } catch (error) {
       if (mounted) {
-        widget.onLog(context.l10n.iso_bridge_list_interfaces_error(error.toString()));
+        widget.onLog(
+          context.l10n.iso_bridge_list_interfaces_error(error.toString()),
+        );
       }
     }
   }
@@ -85,12 +90,12 @@ class _IsoDistributionPanelState extends State<IsoDistributionPanel> {
 
   Future<void> _pickWim() async {
     final t = context.l10n;
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: const ['wim'],
       dialogTitle: t.iso_bridge_select_wim_dialog,
     );
-    final path = result?.files.single.path;
+    final path = result?.path;
     if (path == null || !mounted) return;
     setState(() => _wimPath = path);
     widget.onLog(t.iso_bridge_wim_selected_log(path));
@@ -98,11 +103,9 @@ class _IsoDistributionPanelState extends State<IsoDistributionPanel> {
 
   Future<void> _downloadSimpleIso() async {
     final t = context.l10n;
-    final destination = await FilePicker.platform.saveFile(
+    final destination = await _pickIsoDestination(
       dialogTitle: t.iso_bridge_save_simple_iso_dialog,
       fileName: t.iso_bridge_simple_iso_filename,
-      type: FileType.custom,
-      allowedExtensions: const ['iso'],
     );
     if (destination == null) return;
     await _isoService.copySimpleIso(
@@ -119,15 +122,27 @@ class _IsoDistributionPanelState extends State<IsoDistributionPanel> {
       await _pickWim();
       if (_wimPath == null) return;
     }
-    final destination = await FilePicker.platform.saveFile(
+    final destination = await _pickIsoDestination(
       dialogTitle: t.iso_bridge_save_wim_iso_dialog,
       fileName: 'Requiem-Windows-${p.basenameWithoutExtension(_wimPath!)}.iso',
-      type: FileType.custom,
-      allowedExtensions: const ['iso'],
     );
     if (destination == null) return;
     await _isoService.createIsoWithWim(
       wimPath: _wimPath!,
+      destinationPath: _ensureExtension(destination, '.iso'),
+      onLog: widget.onLog,
+      onProgress: _setProgress,
+    );
+  }
+
+  Future<void> _captureThisWindows() async {
+    final t = context.l10n;
+    final destination = await _pickIsoDestination(
+      dialogTitle: t.iso_panel_capture_save_dialog,
+      fileName: 'Requiem-Clon-Windows.iso',
+    );
+    if (destination == null) return;
+    await _liveCaptureService.captureSystemToIso(
       destinationPath: _ensureExtension(destination, '.iso'),
       onLog: widget.onLog,
       onProgress: _setProgress,
@@ -160,6 +175,38 @@ class _IsoDistributionPanelState extends State<IsoDistributionPanel> {
   String _ensureExtension(String path, String extension) =>
       path.toLowerCase().endsWith(extension) ? path : '$path$extension';
 
+  Future<String?> _pickIsoDestination({
+    required String dialogTitle,
+    required String fileName,
+  }) async {
+    if (!FilePicker.supportsSaveFileFromStream) {
+      throw UnsupportedError(
+        'El selector de archivos no permite guardar ISOs grandes en esta plataforma.',
+      );
+    }
+    final destination = await FilePicker.saveFileFromStream(
+      dialogTitle: dialogTitle,
+      fileName: fileName,
+      mimeType: 'application/x-iso9660-image',
+      data: const Stream<Uint8List>.empty(),
+    );
+    if (destination == null) return null;
+    if (destination.scheme != 'file') {
+      throw UnsupportedError(
+        'Seleccione una ruta local para generar la imagen ISO.',
+      );
+    }
+    final selectedPath = destination.toFilePath(windows: Platform.isWindows);
+    final isoPath = _ensureExtension(selectedPath, '.iso');
+    if (isoPath != selectedPath) {
+      final placeholder = File(selectedPath);
+      if (await placeholder.exists() && await placeholder.length() == 0) {
+        await placeholder.delete();
+      }
+    }
+    return isoPath;
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -177,9 +224,7 @@ class _IsoDistributionPanelState extends State<IsoDistributionPanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                t.iso_panel_desc_media,
-              ),
+              Text(t.iso_panel_desc_media),
               const SizedBox(height: 18),
               Wrap(
                 spacing: 12,
@@ -200,7 +245,20 @@ class _IsoDistributionPanelState extends State<IsoDistributionPanel> {
                     icon: const Icon(Icons.inventory_2_rounded),
                     label: Text(t.iso_panel_button_generate_iso),
                   ),
+                  FilledButton.tonalIcon(
+                    onPressed: _busy ? null : () => _run(_captureThisWindows),
+                    icon: const Icon(Icons.camera_rounded),
+                    label: Text(t.iso_panel_button_capture_windows),
+                  ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                t.iso_panel_capture_description,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.55),
+                  fontSize: 12,
+                ),
               ),
               if (_wimPath != null) ...[
                 const SizedBox(height: 12),
@@ -225,15 +283,17 @@ class _IsoDistributionPanelState extends State<IsoDistributionPanel> {
                     size: 10,
                     color: Colors.greenAccent,
                   ),
-                  label: Text(t.iso_bridge_clients_count('${_bridgeService.servedClients}')),
+                  label: Text(
+                    t.iso_bridge_clients_count(
+                      '${_bridgeService.servedClients}',
+                    ),
+                  ),
                 )
               : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                t.iso_bridge_desc,
-              ),
+              Text(t.iso_bridge_desc),
               const SizedBox(height: 16),
               DropdownButtonFormField<InternetAddress>(
                 initialValue: _selectedAddress,

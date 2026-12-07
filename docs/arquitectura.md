@@ -11,6 +11,13 @@
 
 ## Arquitectura de Componentes (Dart / Flutter)
 
+La interfaz usa `material_ui` para los componentes Material actuales y
+`cupertino_ui` para las localizaciones Cupertino. `window_manager` 0.7 se
+consume mediante su API nativa `WindowManager.instance`, evitando la capa
+legacy retirada de la exportación principal. Los selectores de destino ISO
+usan el flujo estático de `file_picker` 13 y una escritura vacía por streaming
+para obtener la URI local sin cargar ni duplicar imágenes grandes en memoria.
+
 ```text
 lib/
 ├── main.dart                               # Entry point y selección de modo
@@ -24,6 +31,7 @@ lib/
 │   ├── disk_service.dart                   # Particionado GPT/MBR y formateo
 │   ├── deployment_service.dart             # Orquestador del flujo de aplicación de WIM
 │   ├── iso_packaging_service.dart           # Descarga ISO base e inserta payload WIM
+│   ├── live_capture_iso_service.dart         # VSS → WIM pipable anexado directamente al ISO
 │   ├── bridge_server_service.dart           # Prepara y publica WIM pipable por IPv4
 │   ├── bridge_discovery_service.dart        # Descubrimiento UDP y validación del puente
 │   ├── registry_service.dart               # Modificación offline de registros binarios
@@ -46,6 +54,7 @@ lib/
 
 2. Selección de Imagen y Disco
    ├── Payload integrado: detección de /requiem/payload/install.wim → selección directa de disco
+   ├── Captura integrada: stream.json → rango crudo del medio → selección directa de disco
    ├── ISO simple: WIM/SWM local o puente IPv4 descubierto/manual
    └── Selección de Unidad Física → Esquema (GPT/UEFI o MBR/BIOS)
 
@@ -54,6 +63,7 @@ lib/
 
 4. Aplicación de Imagen WIM/SWM (Directo al Bloque)
    ├── Local/integrado: wimlib-imagex apply install.wim 1 /dev/DESTINO_WINDOWS
+   ├── Captura VSS: dd skip/count desde el medio → stdin de wimlib → volumen NTFS
    └── Puente: HTTP → stdin de wimlib-imagex → /dev/DESTINO_WINDOWS, sin WIM temporal
 
 5. Sincronización y Montaje
@@ -95,7 +105,7 @@ El Modo Tools recibe una clave API con formato `rq_<id>_<secreto>` emitida por e
 3. Envía únicamente el identificador público, el `nonce` y la prueba HMAC.
 4. El servidor localiza el hash de la clave, comprueba que tanto la credencial como el usuario sigan activos y autoriza temporalmente la IP.
 
-La clave completa nunca se transmite. El campo de servidor acepta `host`, `host:puerto` o una URL y propaga el puerto a la autorización y a la configuración KMS de Windows y Office; no existe un host corporativo codificado en Requiem. Las tareas de renovación automática permanecen deshabilitadas en este modo para no guardar credenciales en disco.
+La clave completa nunca se transmite. El campo de servidor acepta `host`, `host:puerto` o una URL y propaga el puerto a la autorización y a la configuración KMS de Windows y Office; no existe un host corporativo codificado en Requiem. Si el usuario habilita la renovación segura, Requiem cifra la clave con DPAPI `LocalMachine`, restringe el directorio a `SYSTEM` y Administradores y registra una tarea elevada cada 7 días. La tarea descifra la credencial sólo en memoria, repite el reto HMAC, limpia los bytes sensibles y renueva únicamente los productos seleccionados. Los procesos PowerShell elevados y programados usan `WindowStyle Hidden`; sólo el aviso UAC obligatorio permanece visible durante la configuración inicial.
 
 ---
 
@@ -113,7 +123,7 @@ La exploración exige que el nombre del binario coincida con el runtime antes de
 
 Composer utiliza el instalador oficial de `getcomposer.org`, comprueba su firma SHA-384 dinámica publicada en `composer.github.io/installer.sig` y genera un lanzador administrado ligado al PHP seleccionado. Laravel Installer, PHPUnit y PHPStan se instalan después mediante ese Composer, sin invocar instaladores registrados de terceros.
 
-`ecosystemTools` es un catálogo declarativo que asocia cada runtime con sus CLIs. `EcosystemToolsPanel` filtra un ecosistema a la vez y ejecuta la detección en paralelo sólo para sus herramientas visibles. `PostInstallService.installEcosystemTool` enruta la instalación al gestor correspondiente y mantiene Composer como un caso reforzado. De esta forma se pueden ampliar lenguajes y herramientas sin duplicar paneles ni cargar decenas de procesos al entrar en la vista.
+`ecosystemTools` es un catálogo declarativo que asocia cada runtime con sus CLIs. `EcosystemToolsPanel` mantiene estados de carga independientes por ecosistema, por lo que cambiar entre PHP, Java u otro grupo no espera al anterior. `PostInstallService` detecta ejecutables directamente en `PATH` y rutas conocidas, sin abrir un PowerShell ni ejecutar `--version` por cada herramienta, y conserva resultados positivos y negativos durante 15 minutos. Sólo los módulos de PowerShell requieren consultar su gestor. `PostInstallService.installEcosystemTool` enruta la instalación al gestor correspondiente y mantiene Composer como un caso reforzado. De esta forma se pueden ampliar lenguajes y herramientas sin duplicar paneles ni cargar decenas de procesos al entrar en la vista.
 
 `RuntimePlatformInfo` obtiene el sistema y la ABI real mediante `dart:io` y `dart:ffi`. `runtime_storage_service.dart` deriva una raíz por usuario y una carpeta `<runtime>/<versión>/<os>-<arquitectura>` usando semántica de rutas propia del sistema objetivo, lo que permite probar rutas Windows, POSIX y macOS sin depender del host de las pruebas.
 

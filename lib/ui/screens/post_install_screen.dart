@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -41,7 +41,6 @@ class _PostInstallScreenState extends State<PostInstallScreen> {
   bool _consoleExpanded = false;
   bool _windowsKms = true;
   bool _officeKms = true;
-  bool _installOffice = true;
   bool _renewalTask = false;
   int _navIndex = 0;
   OfficeDeploymentOption _officeDeployment = officeDeploymentOptions[1];
@@ -168,14 +167,56 @@ class _PostInstallScreenState extends State<PostInstallScreen> {
         kmsHost: endpoint.host,
         kmsPort: endpoint.port,
         createRenewalTask: false,
+        option: _officeDeployment,
       )) {
         _log(line);
       }
     }
     if (_renewalTask) {
-      _log(
-        'La tarea automática no se creó: el modo protegido exige la clave API en cada renovación y Requiem no la guarda.',
-      );
+      await for (final line in _service.createSecureKmsRenewalTask(
+        kmsHost: endpoint.host,
+        kmsPort: endpoint.port,
+        apiKey: _apiKeyController.text,
+        renewWindows: _windowsKms,
+        renewOffice: _officeKms,
+      )) {
+        _log(line);
+      }
+    }
+  }
+
+  Future<void> _activateOfficeOnly() async {
+    if (!Platform.isWindows) return;
+    final endpoint = _kmsEndpoint();
+    if (endpoint == null) return;
+    _log('Solicitando autorización para activar Office instalado…');
+    final authorizationError = await _service.authorizeKmsAccess(
+      kmsHost: endpoint.host,
+      apiKey: _apiKeyController.text,
+      port: endpoint.port,
+    );
+    if (authorizationError != null) {
+      _log('ERROR DE AUTORIZACIÓN KMS: $authorizationError');
+      return;
+    }
+    await for (final line in _service.activateOfficeKms(
+      kmsHost: endpoint.host,
+      kmsPort: endpoint.port,
+      createRenewalTask: false,
+      option: _officeDeployment,
+    )) {
+      _log(line);
+    }
+    if (_renewalTask) {
+      await for (final line in _service.createSecureKmsRenewalTask(
+        kmsHost: endpoint.host,
+        kmsPort: endpoint.port,
+        apiKey: _apiKeyController.text,
+        renewWindows: false,
+        renewOffice: true,
+      )) {
+        _log(line);
+      }
     }
   }
 
@@ -204,6 +245,17 @@ class _PostInstallScreenState extends State<PostInstallScreen> {
     )) {
       _log(line);
     }
+    if (_renewalTask) {
+      await for (final line in _service.createSecureKmsRenewalTask(
+        kmsHost: endpoint.host,
+        kmsPort: endpoint.port,
+        apiKey: _apiKeyController.text,
+        renewWindows: false,
+        renewOffice: true,
+      )) {
+        _log(line);
+      }
+    }
   }
 
   Future<void> _installPackages() async {
@@ -229,10 +281,11 @@ class _PostInstallScreenState extends State<PostInstallScreen> {
     final detected = await _service.detectInstalledDefaults();
     if (detected.isEmpty) {
       setState(_installedPackages.clear);
-      if (logResult)
+      if (logResult) {
         _log(
           'No se detectaron programas conocidos con el gestor de esta plataforma.',
         );
+      }
       return;
     }
 
@@ -281,13 +334,17 @@ class _PostInstallScreenState extends State<PostInstallScreen> {
                       left: 20,
                       top: 18,
                       child: MacTrafficLights(
-                        onClose: () => windowManager.close(),
-                        onMinimize: () => windowManager.minimize(),
-                        onMaximize: () async {
-                          if (await windowManager.isMaximized()) {
-                            windowManager.unmaximize();
+                        onClose: () =>
+                            WindowManager.instance.getCurrent()?.close(),
+                        onMinimize: () =>
+                            WindowManager.instance.getCurrent()?.minimize(),
+                        onMaximize: () {
+                          final window = WindowManager.instance.getCurrent();
+                          if (window == null) return;
+                          if (window.isMaximized) {
+                            window.unmaximize();
                           } else {
-                            windowManager.maximize();
+                            window.maximize();
                           }
                         },
                       ),
@@ -422,58 +479,32 @@ class _PostInstallScreenState extends State<PostInstallScreen> {
           ),
         ),
       );
-      currentPanel = RequiemActivationPanel(
-        kmsHostController: _kmsHostController,
-        apiKeyController: _apiKeyController,
-        windowsKms: _windowsKms,
-        officeKms: _officeKms,
-        renewalTask: _renewalTask,
-        onWindowsKmsChanged: (value) => setState(() => _windowsKms = value),
-        onOfficeKmsChanged: (value) => setState(() => _officeKms = value),
-        onRenewalChanged: (value) => setState(() => _renewalTask = value),
-        onRun: _busy ? null : () => _run(_runKms),
-      );
-    } else if (_navIndex == 1) {
-      currentHeader = RequiemHeader(
-        title: t.tools_section_office_title,
-        description: t.tools_section_office_desc,
-        statusPills: [
-          RequiemStatusPill(
-            icon: Icons.apps_rounded,
-            label: _officeDeployment.name,
-            color: scheme.tertiary,
+      currentPanel = Column(
+        children: [
+          RequiemActivationPanel(
+            kmsHostController: _kmsHostController,
+            apiKeyController: _apiKeyController,
+            windowsKms: _windowsKms,
+            officeKms: _officeKms,
+            renewalTask: _renewalTask,
+            onWindowsKmsChanged: (value) => setState(() => _windowsKms = value),
+            onOfficeKmsChanged: (value) => setState(() => _officeKms = value),
+            onRenewalChanged: (value) => setState(() => _renewalTask = value),
+            onRun: _busy ? null : () => _run(_runKms),
+          ),
+          const SizedBox(height: 14),
+          RequiemOfficePanel(
+            deployment: _officeDeployment,
+            renewalTask: _renewalTask,
+            busy: _busy,
+            onDeploymentChanged: (value) {
+              if (value == null) return;
+              setState(() => _officeDeployment = value);
+            },
+            onActivate: _busy ? null : () => _run(_activateOfficeOnly),
+            onInstall: _busy ? null : () => _run(_installOfficeWithOdt),
           ),
         ],
-        actionButton: SizedBox(
-          width: 160,
-          child: FilledButton.icon(
-            onPressed: _busy ? null : () => _run(_installOfficeWithOdt),
-            icon: _busy
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Icon(Icons.download_rounded),
-            label: Text(t.tools_button_install_office),
-          ),
-        ),
-      );
-      currentPanel = RequiemOfficePanel(
-        enabled: _installOffice,
-        deployment: _officeDeployment,
-        renewalTask: _renewalTask,
-        onEnabledChanged: (value) => setState(() => _installOffice = value),
-        onDeploymentChanged: (value) {
-          if (value == null) return;
-          setState(() {
-            _officeDeployment = value;
-          });
-        },
-        onRun: _busy ? null : () => _run(_installOfficeWithOdt),
       );
     } else if (_navIndex == 2) {
       currentHeader = RequiemHeader(
@@ -656,15 +687,7 @@ class _Sidebar extends StatelessWidget {
                       index: 0,
                       icon: Icons.verified_user_outlined,
                       selectedIcon: Icons.verified_user_rounded,
-                      title: t.tools_sidebar_tab_kms,
-                      scheme: scheme,
-                    ),
-                    const SizedBox(height: 8),
-                    _buildSidebarItem(
-                      index: 1,
-                      icon: Icons.apps_outlined,
-                      selectedIcon: Icons.apps_rounded,
-                      title: t.tools_sidebar_tab_office,
+                      title: 'Licencias y Office',
                       scheme: scheme,
                     ),
                     const SizedBox(height: 8),

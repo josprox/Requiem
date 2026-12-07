@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
 import '../../services/main_controller.dart';
@@ -65,13 +65,9 @@ class _WimPickerScreenState extends State<WimPickerScreen>
       final servers = await BridgeDiscoveryService().discover();
       if (!mounted) return;
       if (servers.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              t.noBridgeFound,
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(t.noBridgeFound)));
         return;
       }
       controller.useBridge(servers.first);
@@ -124,9 +120,9 @@ class _WimPickerScreenState extends State<WimPickerScreen>
       controller.useBridge(announcement);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(t.bridgeConnectError(error.toString()))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(t.bridgeConnectError(error.toString()))),
+        );
       }
     } finally {
       if (mounted) setState(() => _discoveringBridge = false);
@@ -238,13 +234,16 @@ class _WimPickerScreenState extends State<WimPickerScreen>
               top: 24,
               left: 24,
               child: MacTrafficLights(
-                onClose: () => windowManager.close(),
-                onMinimize: () => windowManager.minimize(),
-                onMaximize: () async {
-                  if (await windowManager.isMaximized()) {
-                    windowManager.unmaximize();
+                onClose: () => WindowManager.instance.getCurrent()?.close(),
+                onMinimize: () =>
+                    WindowManager.instance.getCurrent()?.minimize(),
+                onMaximize: () {
+                  final window = WindowManager.instance.getCurrent();
+                  if (window == null) return;
+                  if (window.isMaximized) {
+                    window.unmaximize();
                   } else {
-                    windowManager.maximize();
+                    window.maximize();
                   }
                 },
               ),
@@ -415,7 +414,9 @@ class _WimPickerScreenState extends State<WimPickerScreen>
                                     : () => ctrl.pickWimFile(context),
                                 icon: const Icon(Icons.folder_open_rounded),
                                 label: Text(
-                                  found ? t.actionChange.toUpperCase() : t.actionSearch.toUpperCase(),
+                                  found
+                                      ? t.actionChange.toUpperCase()
+                                      : t.actionSearch.toUpperCase(),
                                 ),
                                 style: OutlinedButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(

@@ -1,6 +1,8 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import '../models/streamed_wim_image.dart';
 import '../services/disk_service.dart';
 import '../ui/widgets/custom_file_explorer.dart';
 
@@ -9,6 +11,15 @@ class WimScannerService {
     '/run/live/medium/requiem/payload/install.wim',
     '/cdrom/requiem/payload/install.wim',
   ];
+  static const streamedManifestPaths = [
+    '/run/live/medium/requiem/payload/stream.json',
+    '/cdrom/requiem/payload/stream.json',
+  ];
+
+  static bool isEmbeddedImagePath(String? path) =>
+      path != null &&
+      (embeddedWimPaths.contains(path) ||
+          StreamedWimSource.tryParse(path) != null);
 
   final DiskService _diskService;
   WimScannerService(this._diskService);
@@ -19,6 +30,8 @@ class WimScannerService {
     logCallback('Scanning drives for Windows installation image...');
 
     if (Platform.isLinux) {
+      final streamed = await _detectStreamedWim(logCallback);
+      if (streamed != null) return streamed;
       final searchPaths = [
         ...embeddedWimPaths,
         '/run/live/medium/sources/install.wim',
@@ -77,8 +90,12 @@ class WimScannerService {
     return null;
   }
 
-  String? detectEmbeddedWim([void Function(String)? logCallback]) {
+  Future<String?> detectEmbeddedWim([
+    void Function(String)? logCallback,
+  ]) async {
     if (!Platform.isLinux) return null;
+    final streamed = await _detectStreamedWim(logCallback);
+    if (streamed != null) return streamed;
     for (final path in embeddedWimPaths) {
       final file = File(path);
       if (file.existsSync()) {
@@ -89,6 +106,83 @@ class WimScannerService {
       }
     }
     return null;
+  }
+
+  Future<String?> _detectStreamedWim(void Function(String)? logCallback) async {
+    for (final manifestPath in streamedManifestPaths) {
+      final file = File(manifestPath);
+      if (!await file.exists()) continue;
+      final manifest = StreamedWimManifest.tryParse(await file.readAsString());
+      if (manifest == null || !manifest.isComplete) {
+        logCallback?.call(
+          '  ⚠ El medio contiene una captura incompleta; se ignorará de forma segura.',
+        );
+        continue;
+      }
+
+      final mounted = await _diskService.processService.run('findmnt', [
+        '-no',
+        'SOURCE',
+        '--target',
+        manifestPath,
+      ]);
+      if (!mounted.success || mounted.stdout.trim().isEmpty) continue;
+      final source = mounted.stdout.trim().split(RegExp(r'[\r\n]+')).first;
+      final mountedDevice = source.replaceFirst(RegExp(r'\[.*$'), '');
+      final candidates = <String, int>{mountedDevice: manifest.payloadOffset};
+      final parent = await _diskService.processService.run('lsblk', [
+        '-no',
+        'PKNAME',
+        mountedDevice,
+      ]);
+      if (parent.success && parent.stdout.trim().isNotEmpty) {
+        final parentDevice =
+            '/dev/${parent.stdout.trim().split(RegExp(r'[\r\n]+')).first}';
+        final start = await _diskService.processService.run('lsblk', [
+          '-no',
+          'START',
+          mountedDevice,
+        ]);
+        final startSectors = int.tryParse(start.stdout.trim()) ?? 0;
+        candidates[parentDevice] =
+            manifest.payloadOffset + (startSectors * 512);
+      }
+
+      for (final candidate in candidates.entries) {
+        if (await _hasPipableWimMagic(candidate.key, candidate.value)) {
+          final streamed = StreamedWimSource(
+            devicePath: candidate.key,
+            payloadOffset: candidate.value,
+            payloadLength: manifest.payloadLength,
+            sha256: manifest.sha256,
+          );
+          logCallback?.call(
+            '  ✓ Captura integrada detectada en ${candidate.key} '
+            '(${(manifest.payloadLength / 1024 / 1024 / 1024).toStringAsFixed(1)} GiB)',
+          );
+          return streamed.uri.toString();
+        }
+      }
+      logCallback?.call(
+        '  ⚠ Se encontró el manifiesto, pero no fue posible abrir el payload crudo.',
+      );
+    }
+    return null;
+  }
+
+  Future<bool> _hasPipableWimMagic(String path, int offset) async {
+    RandomAccessFile? source;
+    try {
+      source = await File(path).open();
+      await source.setPosition(offset);
+      final bytes = await source.read(8);
+      return ascii.decode(bytes, allowInvalid: true) ==
+          'WLPWM\u0000\u0000\u0000';
+    } catch (_) {
+      return false;
+    } finally {
+      await source?.close();
+    }
   }
 
   Future<String?> pickWimFile(
@@ -109,14 +203,12 @@ class WimScannerService {
           builder: (context) => const CustomFileExplorer(),
         );
       } else {
-        final result = await FilePicker.platform.pickFiles(
+        final result = await FilePicker.pickFile(
           type: FileType.custom,
           allowedExtensions: ['wim', 'swm'],
           dialogTitle: 'Select Windows Installation WIM or SWM Image',
         );
-        if (result != null && result.files.single.path != null) {
-          path = result.files.single.path!;
-        }
+        path = result?.path;
       }
 
       if (path != null) {

@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import '../services/disk_service.dart';
@@ -100,7 +100,7 @@ class MainController extends ChangeNotifier {
     detectedWimPath = await _wimScannerService.autoDetectInstallWim(addLog);
     installationSourceKind =
         detectedWimPath != null &&
-            WimScannerService.embeddedWimPaths.contains(detectedWimPath)
+            WimScannerService.isEmbeddedImagePath(detectedWimPath)
         ? InstallationSourceKind.embedded
         : InstallationSourceKind.local;
     bridgeAnnouncement = null;
@@ -118,8 +118,8 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool detectEmbeddedWim() {
-    final path = _wimScannerService.detectEmbeddedWim(addLog);
+  Future<bool> detectEmbeddedWim() async {
+    final path = await _wimScannerService.detectEmbeddedWim(addLog);
     if (path == null) return false;
     detectedWimPath = path;
     installationSourceKind = InstallationSourceKind.embedded;
