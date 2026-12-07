@@ -13,7 +13,7 @@ El workflow `.github/workflows/distribution.yml` construye las tres variantes of
 
 Los dos paquetes de Windows incluyen también `tools/xorriso` y `tools/wimlib`. Estas utilidades permiten que **ISO y Puente** genere una ISO con WIM integrado y prepare una transmisión WIM pipable sin exigir instalaciones externas en el equipo del usuario.
 
-Antes de compilar, el workflow ejecuta `flutter analyze --no-fatal-infos` y `flutter test`. Los errores y advertencias bloquean la distribución; los avisos puramente informativos se conservan en el log sin impedir el empaquetado. El smoke test valida la pantalla inicial sin depender del texto específico de Windows o Linux, por lo que produce el mismo resultado en runners Ubuntu y equipos Windows.
+Antes de compilar, el workflow ejecuta `flutter analyze --no-fatal-infos` y `flutter test`. El job de validación instala previamente `pkg-config` y los encabezados de GTK 3, X11 y Xi requeridos por los hooks nativos de `cnativeapi`; además comprueba con `pkg-config` que los tres módulos estén disponibles antes de resolver y probar el proyecto. Los errores y advertencias bloquean la distribución; los avisos puramente informativos se conservan en el log sin impedir el empaquetado. El smoke test valida la pantalla inicial sin depender del texto específico de Windows o Linux, por lo que produce el mismo resultado en runners Ubuntu y equipos Windows.
 
 La versión se obtiene exclusivamente de la clave `version:` de `pubspec.yaml`. Para `version: 1.0.1+2`, los nombres públicos y el tag usan `1.0.1`, mientras que Flutter e Inno Setup conservan `2` como número de compilación.
 
