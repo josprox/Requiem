@@ -569,11 +569,14 @@ String? findEcosystemToolExecutable(
 }
 
 String runtimeInstallationRoot(String runtimeId, String executablePath) {
-  final binaryDirectory = p.dirname(executablePath);
+  final context = RegExp(r'^(?:[A-Za-z]:[\\/]|\\\\)').hasMatch(executablePath)
+      ? p.Context(style: p.Style.windows)
+      : p.context;
+  final binaryDirectory = context.dirname(executablePath);
   return switch (runtimeId) {
     'java' || 'rust' || 'mysql' || 'postgresql' || 'mariadb'
-        when p.basename(binaryDirectory).toLowerCase() == 'bin' =>
-      p.dirname(binaryDirectory),
+        when context.basename(binaryDirectory).toLowerCase() == 'bin' =>
+      context.dirname(binaryDirectory),
     'dotnet' => executablePath,
     _ => binaryDirectory,
   };
@@ -591,9 +594,12 @@ bool canMigrateRuntimeInstallation(
 
 bool canUpdateRuntimeInstallationInPlace(
   DevelopmentRuntime runtime,
-  RuntimeInstallation installation,
-) {
-  if (!Platform.isWindows || runtime.id != 'php' || installation.isManaged) {
+  RuntimeInstallation installation, {
+  bool? windows,
+}) {
+  if (!(windows ?? Platform.isWindows) ||
+      runtime.id != 'php' ||
+      installation.isManaged) {
     return false;
   }
   final path = installation.path.replaceAll('/', '\\').toLowerCase();
@@ -611,9 +617,10 @@ bool canUpdateRuntimeInstallation(
 
 bool canRemoveRuntimeInstallation(
   DevelopmentRuntime runtime,
-  RuntimeInstallation installation,
-) {
-  if (!Platform.isWindows) {
+  RuntimeInstallation installation, {
+  bool? windows,
+}) {
+  if (!(windows ?? Platform.isWindows)) {
     return installation.isManaged &&
         runtime.category == 'Lenguajes' &&
         installation.source.toLowerCase().contains('mise');

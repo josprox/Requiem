@@ -195,9 +195,19 @@ Texto no válido
       isDefault: false,
     );
 
-    expect(canRemoveRuntimeInstallation(java, external), isTrue);
-    expect(canRemoveRuntimeInstallation(postgres, external), isFalse);
-    expect(canRemoveRuntimeInstallation(postgres, managed), isTrue);
+    expect(canRemoveRuntimeInstallation(java, external, windows: true), isTrue);
+    expect(
+      canRemoveRuntimeInstallation(postgres, external, windows: true),
+      isFalse,
+    );
+    expect(
+      canRemoveRuntimeInstallation(postgres, managed, windows: true),
+      isTrue,
+    );
+    expect(
+      canRemoveRuntimeInstallation(java, external, windows: false),
+      isFalse,
+    );
   });
 
   test('el catálogo de herramientas cubre cada runtime publicado', () {
@@ -269,8 +279,18 @@ Texto no válido
       isDefault: true,
     );
 
-    expect(canUpdateRuntimeInstallationInPlace(php, xampp), isTrue);
-    expect(canUpdateRuntimeInstallationInPlace(php, managed), isFalse);
+    expect(
+      canUpdateRuntimeInstallationInPlace(php, xampp, windows: true),
+      isTrue,
+    );
+    expect(
+      canUpdateRuntimeInstallationInPlace(php, managed, windows: true),
+      isFalse,
+    );
+    expect(
+      canUpdateRuntimeInstallationInPlace(php, xampp, windows: false),
+      isFalse,
+    );
     expect(canUpdateRuntimeInstallation(php, xampp), isTrue);
     expect(canUpdateRuntimeInstallation(java, managed), isTrue);
   });
